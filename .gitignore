@@ -1,0 +1,26 @@
+.DS_Store
+.remember/
+
+# Dependencies and build output. Each app keeps its own lockfile.
+node_modules/
+dist/
+.vite/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# PowerPoint lock files
+~$*
+
+# Skill run markers
+.claude/skills/**/.last-*
+
+# Raw inputs. private/README.md stays tracked.
+/private/*
+!/private/README.md
