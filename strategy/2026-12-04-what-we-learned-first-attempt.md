@@ -3,7 +3,9 @@
 ## Evals are hard
 
 ### Claims
-- 
+- We can't yet show our scores are correct, and our own research team says so (11-04).
+- Buyers ask the same question: Workday ("why trust the judge"), Eaton (ground truth), Tritusa (63.4), DEVK (sample size).
+- Experts converge on labeled ground truth: Aptiv's Brennan, Tritusa's best practice, and our own internal research team.
 
 ### Evidence
 - Internal working session, 2026-11-04: we could not say how to know the evals cover an agent's use case, or how to check an eval measures the right thing without deep knowledge of the agent. ATA scored 93 on automation task success, which "feels too high", and the rubrics were moved into AgentScore without separate validation. The judge is not fully repeatable. The agreed method is a manually labeled ground-truth set of 30 or more traces. [session](../discovery/sessions/2026-11-04-internal-eval-benchmarks.md)
@@ -14,13 +16,19 @@
 Medium
 
 ### So What
+- Make ground truth a first-class object in the product. Store labeled trace sets per agent and run every eval or rubric change against a fixed set before it ships (the 11-04 method, built in). It is the same mechanism as the customer golden dataset (Workday, Meta POC, Aptiv, Eaton), so one build serves our own benchmark and the customer feature. Labels are already stored but nothing reads them as ground truth.
+- Build the labeling flow in plain language. Summarize a trace as "you asked X, the agent did Y, the output was Z", then ask whether that was right and, if not, what should have happened. That gives non-technical users a way to contribute ground truth and lets us check the evaluator.
+- Finish the front end for what the backend already does: upload expected answers up front (Eaton hit this on day one).
+- Show how far to trust each score. Today only the composite has a confidence interval. DEVK asked for one per eval, and BearingPoint asked to set the trace minimum and repeat-run count, which exist only on the backend. Expose both, and say when the sample is too small.
+- Explain every score as a breakdown of what pulled it down. Tritusa left unable to say where 63.4 came from. Plain-language judge output is already in the backlog and should move up.
 
 
-## Recursive loops are ahead of their time
+## Trace grading can't reach many agents, and users want to run their own scenarios
 
 ### Claims
 - Many users are testing/integrating systems that they either do not have access to the root traces or cannot make updates to the agent itself
   - These users must still test their agent and need a valid testing strategy
+- The single most requested feature is test scenarios/test bank/simulation testing. Seven sessions across six accounts asked for it
 
 ### Evidence
 - Aptiv has fully managed Gemini/Dialogflow and Google NL2SQL agents with no instrumentation surface. The call notes say "that might be a gap then that we have." [session](../discovery/sessions/2026-09-25-aptiv.md)
@@ -35,8 +43,12 @@ Counter-evidence: where the user does own the agent, the loop landed. LGT's Davi
 High
 
 ### So What
+- Version 1 assumed we could read the agent's traces. The next version needs more than one way in: OTel traces, a supported trace upload (API or CLI) for agents we can't instrument, and scenario runs we drive ourselves. LGT's manual export-and-apply workflow is the upload path without the product support. DEVK's CLI and the API Tritusa asked for are the starting points.
+- Build the scenario runner as a core capability, not a roadmap item. It is the most requested missing feature (seven sessions) and probably the only way to reach agents with no instrumentation surface, like Aptiv's Google-managed ones. The open question is whether those platforms expose an endpoint we can call - this needs to be confirmed.
+- Pick connectors by repetition. Microsoft Copilot Studio and Azure Foundry appear in three accounts (Aptiv, Eaton, Tritusa) with no confirmed path. SAP Joule appears in one, with agents Tritusa has offered to test against. Test one real Foundry-built agent end to end first.
+- Keep the coding-agent loop (MCP reads scores and advice, applies the fix, rescores). It landed where the user owns the agent (LGT, Tritusa). For prompt-only agents, the advice has to name the specific change and why, or it reads as "improve your prompt".
 
-## Many companies currently manually test their agentic workflows
+## Most teams test by hand, or not at all
 
 ### Claims
 - Many users are currently typing prompts/inputs into their agent and evaluating the outputs
@@ -54,11 +66,15 @@ High
 High
 
 ### So What
-- Even a small amount of automation could mean big cost/time savings for our users
+- Version 1 replaces only the "compare" half of manual testing, and only once real traffic exists. Users also want to replace the "run my prompts" half (L'Oreal asked twice). The smallest useful slice of the scenario runner is a user-supplied batch of prompts, with optional expected outcomes, run against the agent and graded. Scenarios are asked for in several forms: a prompt batch (L'Oreal), edge cases from Jira stories (DEVK), adversarial runs (Meta, Eaton), synthetic data (Tritusa). The prompt batch is the common denominator, so build it first and leave adversarial and synthetic generation for later.
+- Decide explicitly whether we build the driver or use Tosca as the driver. The Workday buyers drew "Driver → Agent → Traces → AgentScore grades" themselves. Meta's partner already has an underused Tosca footprint. DEVK expected a Tosca module and found none. Integrating avoids building test authoring from scratch, but couples us to Tosca.
+- Keep time to first score short for teams with no testing habit (BearingPoint, LGT, M2Q's customers). Auto profile and verdict work for them. Don't add setup steps ahead of the first score.
+- No session quantifies time saved. Log in-product how many scoring runs replace manual checks, so the savings claim comes from usage and not from interviews.
 
-## The people we are talking to aren't always the ones actually using the product
+## The person on the call isn't the person who connects the agent
 
 ### Claims
+- The booker is rarely the person who would connect an agent: Aptiv, WK, Merito, Meta, Workday.
 
 ### Evidence
 - Aptiv: the Test Architect who owns the Tricentis tools (Sundaram) brought the call, but the agents are built by three other people on Copilot Studio, Azure Foundry, and Gemini/ADK. [session](../discovery/sessions/2026-09-25-aptiv.md)
@@ -72,11 +88,16 @@ High
 ### Confidence
 Low
 
-## Users want opinionated evals
+### So What
+- Make the output something a booker can forward: a read-only shareable report (score, profile, verdict, root cause) or an export. Tritusa needs a client-facing audit report and the HTML save failed live. BearingPoint, L'Oreal and Eaton asked for something to show a manager. Aptiv needs documents for an architecture review board. This is the product surface that crosses the booker/builder gap.
+- Let the booker hand setup to the builder. M2Q accepted "connect the MCP so your coding agent answers setup questions", and LGT liked the coding-agent flow. Make that a single link or prompt a booker can pass on.
+- Give users without an agent a first score. Love's, DEVK, Merito, M2Q and New Vision had no connectable agent, and Merito suggested a toy fantasy-football agent. A sample agent or demo tenant with example use cases is an inference, not something anyone asked for. It would still let a curious booker see a score.
+- Instrument first trace, first scoring run and repeat runs in the product. The activation numbers above are small, hand-entered and unmigrated, so the next retrospective should rest on usage
+
+## Users want us to decide what to measure
 
 ### Claims
 - Many users do not know what to test, what good looks like, or how to tell an agent is ready to ship
-- 
 
 ### Evidence
 - "Knowing what to measure" is called the strongest and most differentiated message in the Workday and Wolters Kluwer debriefs, and Andrew made the same point to New Vision: evals are largely a solved problem and knowing which to apply to which agent is the hard part. [session: Workday](../discovery/sessions/2026-07-24-workday.md), [session: Wolters Kluwer](../discovery/sessions/2026-09-wolters-kluwer.md), [session: New Vision](../discovery/sessions/2026-10-08-new-vision.md)
@@ -93,13 +114,18 @@ Counter-evidence: some users already know what to test. Aptiv's Brennan runs his
 High
 
 ### So What
+- Treat profile assignment as the core algorithm. Most users can't say what to measure, so the inferred profile, weights and verdict must be right without configuration. A wrong profile gives a misleading score, as it may have for Tritusa's 63.4. Validate assignment against labeled traces (see Evals are hard) before adding more evals.
+- Organize around agent archetypes, not the eval count. Eaton's RAG, workflow and research agents each define "good" differently, and Meta's POC relied on auto-assigned profiles. Ship a small set of archetype profiles validated on ground truth before widening the 41-eval catalog.
+- When a score is low, check profile fit first. Offer "does this profile match what the agent does?" with a regenerate-from-traces action. It reframed the 63.4 score on the Tritusa call.
+- Keep every default overridable: criteria, weights, thresholds (Eaton, Merito, New Vision, Aptiv). Expert users (Aptiv, Meta) want depth, not fewer options.
+- Try a compliance starter pack (PII, GDPR, BFSI) on top of custom evals. Tritusa asked in September and again in November. It's one account, so treat it as an experiment.
 
-## What worked
+## What landed on calls
 
 ### Claims
 - Root-cause attribution is the capability that landed most consistently: a score, the exact trace and tool call behind it, and a fix.
 - Two-line OpenTelemetry setup removed the integration objection for most accounts.
-- An auto-built, editable agent profile (purpose, success criteria, failure modes) made "what to measure" feel handled, which supports the opinionated-evals section above.
+- An auto-built, editable agent profile (purpose, success criteria, failure modes) made "what to measure" feel handled, which supports the "decide what to measure" section above.
 
 ### Evidence
 - Root-cause attribution drew a positive reaction in 11 of the 16 external sessions:
@@ -122,3 +148,7 @@ High
 Medium. Every item is a reaction on a call, not usage. Tritusa is the only account recorded as actively using the product, and only 1 of 6 invited companies had signed in by 2026-11-04. Two-line OTel also had limits: it took several back-and-forths to land with L'Oreal, New Vision's Playwright agents were never confirmed to emit traces, and Eaton's Foundry question went unanswered.
 
 ### So What
+- Keep root cause as the spine: score, trace, advice, fix, rescore. Make the last steps measurable. Show the score change after a fix, and have the advice name the specific change. Tritusa has not moved off the 63.4 score and found the advice unreadable, so getting that agent to a defensible score is the proof point for the next version.
+- Keep OTel as the on-ramp and add an ingestion check. After connecting, show what arrived and what is missing (spans, tool calls). Then unknowns like Foundry and Palantir (Eaton), Playwright (New Vision) and Love's Tosca MCP surface in the product, not on a call. Productize the "ask your coding agent to instrument it" path WK liked.
+- Promote two features that landed but sit outside this section. Before/after comparison across a model or release change landed with WK, Meta POC, Tritusa, BearingPoint and Eaton. Golden datasets from real traces landed with Workday, Meta POC, Aptiv and Eaton. Both should be named features in the next version, not answers given under questioning.
+- Everything in this section is reaction, not usage. The usage instrumentation in the people section is what lets the next retrospective say whether any of it worked.

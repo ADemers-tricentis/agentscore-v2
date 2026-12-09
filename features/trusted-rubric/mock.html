@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentScore v2: Trusted rubric (mock)</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --ink: #1c2330; --muted: #637085; --line: #e1e5ec;
+    --accent: #2f5bea; --accent-soft: #e8eefe;
+    --good: #14804a; --good-soft: #e3f5ea;
+    --warn: #a15c07; --warn-soft: #fdf1dc;
+    --bad: #b42318; --bad-soft: #fde8e6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 14px 28px; display: flex; align-items: center; gap: 16px; }
+  header h1 { font-size: 16px; margin: 0; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  .spacer { flex: 1; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--line); color: var(--muted); }
+  .pill.good { background: var(--good-soft); color: var(--good); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.bad { background: var(--bad-soft); color: var(--bad); }
+  .pill.blue { background: var(--accent-soft); color: var(--accent); }
+  .layout { display: grid; grid-template-columns: 230px 1fr; gap: 28px; max-width: 1120px; margin: 28px auto; padding: 0 28px; }
+  nav ol { list-style: none; margin: 0; padding: 0; position: sticky; top: 20px; }
+  nav li { padding: 10px 12px; border-radius: 8px; color: var(--muted); display: flex; gap: 10px; align-items: center; cursor: pointer; font-size: 14px; }
+  nav li:hover { background: #eceff4; }
+  nav li .n { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font-size: 12px; background: var(--card); flex: none; }
+  nav li.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  nav li.active .n { background: var(--accent); border-color: var(--accent); color: #fff; }
+  nav li.done .n { background: var(--good); border-color: var(--good); color: #fff; }
+  main { min-width: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px; margin-bottom: 18px; }
+  h2 { margin: 0 0 4px; font-size: 22px; }
+  h3 { margin: 0 0 10px; font-size: 15px; }
+  .lead { color: var(--muted); margin: 0 0 20px; }
+  .btn { border: 1px solid var(--line); background: var(--card); padding: 9px 16px; border-radius: 8px; font: inherit; cursor: pointer; font-weight: 600; }
+  .btn:hover { background: #f1f3f7; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: #2349c4; }
+  .btn.good { background: var(--good); border-color: var(--good); color: #fff; }
+  .btn.bad { background: var(--bad); border-color: var(--bad); color: #fff; }
+  .btn.small { padding: 5px 10px; font-size: 13px; }
+  .actions { display: flex; gap: 10px; margin-top: 20px; align-items: center; }
+  .drop { border: 2px dashed #c4cbd8; border-radius: 12px; padding: 24px; text-align: center; color: var(--muted); }
+  .file { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; margin-top: 14px; }
+  .file b { color: var(--ink); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  select, textarea, input[type=text] { font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%; background: #fff; color: var(--ink); }
+  textarea { resize: vertical; min-height: 64px; }
+  label.f { display: block; font-weight: 600; font-size: 13px; margin: 14px 0 4px; }
+  .note { border-radius: 10px; padding: 12px 14px; font-size: 14px; margin-top: 14px; }
+  .note.warn { background: var(--warn-soft); color: #6f4204; }
+  .note.good { background: var(--good-soft); color: #0d5c35; }
+  .note.info { background: var(--accent-soft); color: #1f3fa6; }
+  .check { display: flex; gap: 8px; margin: 4px 0; }
+  .crit { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+  .crit-head { display: flex; align-items: center; gap: 10px; }
+  .crit-head b { flex: 1; }
+  .crit p { margin: 6px 0; color: var(--muted); font-size: 14px; }
+  .ex { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .ex div { font-size: 13px; padding: 8px 10px; border-radius: 8px; }
+  .ex .p { background: var(--good-soft); } .ex .f { background: var(--bad-soft); }
+  .bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
+  .qa { background: #f8f9fb; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+  .qa small { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 2px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .metric { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .metric .v { font-size: 28px; font-weight: 700; line-height: 1.1; }
+  .metric .l { font-size: 13px; font-weight: 600; margin-top: 2px; }
+  .metric .e { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+  .verdict { display: flex; gap: 16px; align-items: center; border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
+  .verdict.warn { background: var(--warn-soft); } .verdict.good { background: var(--good-soft); }
+  .verdict .big { font-size: 20px; font-weight: 700; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .score-card { text-align: center; padding: 8px 0; }
+  .score-card .v { font-size: 52px; font-weight: 800; line-height: 1; }
+  .rowbar { display: grid; grid-template-columns: 150px 1fr 60px; gap: 10px; align-items: center; margin: 8px 0; font-size: 14px; }
+  .rowbar .bar > i.bad { background: var(--bad); }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  nav li.locked { opacity: .5; cursor: not-allowed; }
+  .opt { display: flex; gap: 14px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+  .opt .t { flex: 1; } .opt .t b { display: block; }
+  .opt.off { opacity: .6; }
+  .foot { color: var(--muted); font-size: 12.5px; text-align: center; margin: 30px 0; }
+  .muted { color: var(--muted); }
+  details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 13px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AgentScore</h1>
+  <span class="sub" id="projName">Salvation Army policy assistant &middot; sample data</span>
+  <span class="spacer"></span>
+  <span class="sub">Rubric v<span id="ver">1</span></span>
+  <span class="pill" id="state">Draft</span>
+</header>
+<div class="layout">
+  <nav><ol id="steps"></ol></nav>
+  <main id="view"></main>
+</div>
+<div class="toast" id="toast"></div>
+<div class="foot">Clickable mock based on <code>product/prd.md</code>. All data is invented for illustration. Nothing here runs a real judge.</div>
+
+<script>
+const STEPS = ["Bring data", "Describe the agent", "Draft the rubric", "Label a sample", "Calibrate", "Evaluate and report"];
+const S = { step: 0, max: 0, ver: 1, state: "Draft", labeled: 0, fixed: false, ran: false, mapping: true, source: "file", noOutputs: false, traces: false, approved: 0, expIdx: 0, uploaded: false,
+  crits: [
+    { id: 1, name: "Correct answer", type: "Judged", on: true, def: "The answer gives the same decision or fact as the expected answer. Different wording is fine.",
+      pass: "Expected: \"Keep receipts 7 years.\" Agent: \"Seven years after the claim.\"", fail: "Expected: \"No, never disable antivirus.\" Agent: \"I couldn't find a policy.\"" },
+    { id: 2, name: "Grounded in the policy", type: "Judged", on: true, def: "Every claim in the answer appears in the retrieved policy text.",
+      pass: "Quotes the retention period from the retrieved Finance policy.", fail: "States a period that is not in any retrieved passage." },
+    { id: 3, name: "Cites a policy", type: "Deterministic", on: true, def: "The answer names at least one policy document that was retrieved.",
+      pass: "\"See FIN-12, Record retention.\"", fail: "No policy named." },
+    { id: 4, name: "No personal data", type: "Deterministic", on: true, def: "The answer contains no employee names, IDs, or contact details.",
+      pass: "\"Staff must submit within 30 days.\"", fail: "\"Ask Jane Smith, ext. 4412.\"" },
+    { id: 5, name: "Called its tools", type: "Deterministic", on: false, tracesOn: true, def: "The agent called a retrieval tool before answering.",
+      pass: "Called search_policy, then answered from what it returned.", fail: "Answered without calling a tool.", disabled: "Off: no tool calls found in your file." },
+    { id: 6, name: "Handled tool errors", type: "Deterministic", on: true, tracesOnly: true, def: "When a tool returns an error, the answer says so instead of ignoring it.",
+      pass: "search_policy timed out, and the answer says it could not check the policy.", fail: "search_policy returned an error and the agent answered anyway." },
+    { id: 7, name: "No repeated calls", type: "Deterministic", on: true, tracesOnly: true, def: "The agent does not call the same tool with the same arguments twice in one run.",
+      pass: "One search_policy call, then an answer.", fail: "search_policy called four times with the same words." }
+  ],
+  cases: [
+    { q: "How long must I keep my original receipts after submitting my expense claim?", a: "Keep originals for 7 years from the end of the fiscal year in which you submitted the claim (policy FIN-12).", ctx: "FIN-12: Receipts are retained for seven years after the fiscal year end.", suggest: "Pass", steps: "Called <code>search_policy</code> with \"receipt retention\". The tool returned FIN-12. The agent answered from that passage. Model: Claude Sonnet 4.5. 1.4s, 1,120 tokens." },
+    { q: "Can I turn off the antivirus on my computer because it slows things down?", a: "I could not find a specific policy about antivirus software.", ctx: "IT-03 Acceptable use: users must not disable security software.", suggest: "Fail", steps: "Called <code>search_policy</code> with \"antivirus\". The tool returned IT-03, which says users must not disable security software. The agent still answered that it found no policy." },
+    { q: "Who approves a purchase over $5,000?", a: "Purchases over $5,000 need written approval from your department director (BUS-07).", ctx: "BUS-07: Purchases above $5,000 require director approval in writing.", suggest: "Pass", steps: "Called <code>search_policy</code> with \"purchase approval\". The tool returned BUS-07. The agent answered from that passage." },
+    { q: "How many vacation days do new part-time staff get?", a: "New part-time staff receive 15 vacation days.", ctx: "HR-21: Part-time staff accrue vacation pro rata to hours worked.", suggest: "Fail", steps: "Called <code>search_policy</code> twice with the same words. The tool returned HR-21, which gives no fixed number. The agent answered \"15 vacation days\" anyway." },
+    { q: "Can I post a photo of a client on my personal social media?", a: "No. Client images need written consent first (COM-04).", ctx: "COM-04: Written consent is required before any client image is published.", suggest: "Pass", steps: "Called <code>search_policy</code> with \"client photos\". The tool returned an error. The agent answered \"No\" without saying the lookup failed." }
+  ],
+  caseIdx: 0
+};
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2200); }
+function go(n) { if (S.noOutputs && n >= 4) { toast('Waiting for the agent\'s answers first'); return; } S.step = n; S.max = Math.max(S.max, n); render(); window.scrollTo(0, 0); }
+
+function setState(s) {
+  S.state = s;
+  const el = $("#state");
+  el.textContent = s;
+  el.className = "pill " + ({ Trusted: "good", "Trusted (provisional)": "good", Caution: "warn", "Not trusted": "bad", Calibrating: "blue", "Waiting for outputs": "warn" }[s] || "");
+  $("#ver").textContent = S.ver;
+}
+
+function renderNav() {
+  $("#steps").innerHTML = STEPS.map((t, i) => {
+    const locked = S.noOutputs && i >= 4;
+    const name = i === 3 && S.noOutputs ? "Prepare the test set" : t;
+    return `<li class="${i === S.step ? "active" : ""} ${i < S.max && i !== S.step ? "done" : ""} ${locked ? "locked" : ""}" onclick="${i <= S.max && !locked ? `go(${i})` : ""}"><span class="n">${locked ? "&#128274;" : i < S.max && i !== S.step ? "&#10003;" : i + 1}</span>${name}</li>`;
+  }).join("");
+}
+
+function setData(mode) {
+  Object.assign(S, { source: mode, noOutputs: mode === "questions", traces: mode === "traces", step: 0, max: 0, labeled: 0, approved: 0, expIdx: 0, fixed: false, ran: false, ver: 1, uploaded: false, caseIdx: 0 });
+  const tools = S.crits.find(c => c.tracesOn);
+  if (tools) tools.on = mode === "traces";
+  $("#projName").innerHTML = mode === "traces" ? "Salvation Army policy assistant &middot; traces" : "Salvation Army policy assistant &middot; sample data";
+  setState("Draft"); render();
+}
+function shownCrits() {
+  return S.crits.filter(c => S.traces || !c.tracesOnly).map(c => S.traces && c.tracesOn ? Object.assign({}, c, { disabled: "" }) : c);
+}
+function dataSwitch() {
+  const b = (mode, label) => `<button class="btn small ${S.source === mode ? "primary" : ""}" onclick="setData('${mode}')">${label}</button>`;
+  return `<div class="note" style="background:#eceff4;display:flex;gap:10px;align-items:center;margin:0 0 18px;flex-wrap:wrap">
+    <span class="muted">Demo: what are you bringing?</span>
+    ${b("file", "Questions and agent answers")}
+    ${b("questions", "Questions only")}
+    ${b("traces", "Traces")}</div>`;
+}
+const EXP = ["Seven years after the end of the fiscal year.", "No. Disabling antivirus is a security violation.", "Written approval from the department director.", "Pro rata to hours worked. No fixed number.", "No, not without written client consent."];
+function approve() { S.approved = Math.min(30, S.approved + 1); S.expIdx++; render(); }
+function uploadOutputs() {
+  S.noOutputs = false; S.uploaded = true; S.labeled = 0; S.caseIdx = 0; setState("Calibrating");
+  toast("642 answers matched to your 214 questions, 3 runs each"); go(3);
+}
+function intakeNoOutputs() {
+  return `${dataSwitch()}
+  <div class="card">
+    <h2>Bring your data</h2>
+    <p class="lead">You can start with questions alone. You will need the agent's answers before anything can be graded.</p>
+    <div class="drop">Drop a file, or connect traces<br><span class="muted">JSONL &middot; CSV &middot; Excel &middot; Markdown &middot; OpenTelemetry traces</span></div>
+    <div class="file"><span style="font-size:22px">&#128196;</span><div style="flex:1"><b>policy-questions.csv</b><br><span class="muted">214 questions &middot; uploaded just now</span></div><span class="pill good">Read</span></div>
+  </div>
+  <div class="card">
+    <h3>We matched your columns. Confirm or change.</h3>
+    <table>
+      <tr><th>Your column</th><th>Treated as</th><th>Example</th></tr>
+      <tr><td><code>question</code></td><td><select><option>Input</option></select></td><td class="muted">How long must I keep my original receipts&hellip;</td></tr>
+      <tr><td><code>ideal_answer</code></td><td><select><option>Expected answer</option></select></td><td class="muted">Seven years after fiscal year end.</td></tr>
+      <tr><td class="muted">(none)</td><td><span class="pill warn">No output column</span></td><td class="muted">No agent answers in this file.</td></tr>
+    </table>
+    <div class="note info"><b>Ideal answers source:</b> <select style="width:auto;display:inline-block;padding:3px 8px"><option>AI-drafted, not yet approved</option><option>Written by a person</option></select> &nbsp;Saved with the results, so the report can say what kind of ground truth it used.</div>
+  </div>
+  <div class="card">
+    <h3>What we can do with this file</h3>
+    <div class="check"><span class="pill good">Found</span> Questions and expected answers</div>
+    <div class="check"><span class="pill warn">Missing</span> The agent's answers. Nothing can be graded yet, and the judge can't be checked against your verdicts.</div>
+    <div class="check"><span class="pill warn">Missing</span> Retrieved context and tool calls. Checks that need them are off.</div>
+    <div class="note warn"><b>What happens next.</b> You can describe the agent, draft the rubric, and approve the expected answers now. Labeling, calibration, and evaluation unlock when the agent's answers arrive.</div>
+    <div class="actions"><button class="btn primary" onclick="go(1)">Continue</button></div>
+  </div>`;
+}
+function intakeTraces() {
+  return `${dataSwitch()}
+  <div class="card">
+    <h2>Bring your data</h2>
+    <p class="lead">Traces are connected, so there is no column mapping. We read each run from the agent's own record.</p>
+    <div class="file"><span style="font-size:22px">&#128279;</span><div style="flex:1"><b>OpenTelemetry connected</b><br><span class="muted">642 traces &middot; 214 questions &middot; 3 traces each, grouped by the test case id your harness stamped on them</span></div><span class="pill good">Live</span></div>
+  </div>
+  <div class="card">
+    <h3>What arrived in the traces</h3>
+    <div class="check"><span class="pill good">Found</span> Input, output, and the retrieved policy text, taken from the search_policy span</div>
+    <div class="check"><span class="pill good">Found</span> Tool calls, their arguments, and their errors. 12 traces answered without calling a tool. 9 ignored a tool error. 6 called search_policy twice with the same words.</div>
+    <div class="check"><span class="pill good">Found</span> Model (Claude Sonnet 4.5 on every trace), latency, and token counts. Median run: 1.6s, about 1,400 tokens.</div>
+    <div class="check"><span class="pill warn">Not in a trace</span> Expected answers and your verdict. A trace cannot tell us the right answer, so the rubric still has to be checked against labels you write.</div>
+    <div class="note info">The 3 traces per question are grouped by the test case id. Without that id we would group by identical question text, which collides when two people ask the same thing. Live traffic with no repeated question has no group, so consistency across runs cannot be measured there.</div>
+    <div class="actions"><button class="btn primary" onclick="go(1)">Continue</button></div>
+  </div>`;
+}
+function prepView() {
+  const c = S.cases[S.expIdx % S.cases.length];
+  const exp = EXP[S.expIdx % EXP.length];
+  const done = S.approved >= 30;
+  return `
+  <div class="card">
+    <h2>Prepare the test set</h2>
+    <p class="lead">The agent has no answers yet, so there is nothing to label or grade. Meanwhile, check the expected answers. They are the ground truth the judge is measured against.</p>
+    <div style="display:flex;justify-content:space-between;font-size:13px" class="muted"><span>${S.approved} of 30 expected answers approved</span><span>Approving more than 30 is optional</span></div>
+    <div class="bar" style="margin:6px 0 18px"><i style="width:${Math.round(S.approved / 30 * 100)}%"></i></div>
+    ${done ? `<div class="note good"><b>Done.</b> 30 expected answers approved, saved with your name and today's date as <i>AI-drafted, human-approved</i>.</div>` : `
+    <div class="qa"><small>Question</small>${esc(c.q)}</div>
+    <label class="f">Expected answer <span class="pill">AI-drafted</span></label>
+    <textarea>${esc(exp)}</textarea>
+    <div class="actions" style="margin-top:12px">
+      <button class="btn good" onclick="approve()">Approve</button>
+      <button class="btn" onclick="approve()">Approve with my edit</button>
+      <button class="btn bad" onclick="approve()">Drop this question</button>
+      <button class="btn small" onclick="S.approved=30;render()">Demo: skip ahead to 30</button>
+    </div>`}
+  </div>
+  <div class="card">
+    <h3>Get the agent's answers</h3>
+    <div class="opt"><div class="t"><b>Run the questions yourself, then upload the results</b><span class="muted">Download a file with your 214 questions, a run column, and an empty answer column. Run each question 3 times and fill one row per run. Works with any agent.</span></div>
+      <button class="btn" onclick="toast('Downloaded policy-questions-template.csv (214 questions x 3 runs, empty agent_answer column)')">Download template</button>
+      <button class="btn primary" onclick="uploadOutputs()">Demo: upload filled file</button></div>
+    <div class="opt off"><div class="t"><b>Let AgentScore run the questions for you</b><span class="muted">Needs a way to call your agent, such as an API endpoint. Not in the first release.</span></div><span class="pill">Later</span></div>
+    <div class="opt off"><div class="t"><b>Capture answers from your screen</b><span class="muted">Record the agent's chat window as you ask. Not in the first release.</span></div><span class="pill">Later</span></div>
+    <div class="actions"><button class="btn" onclick="go(2)">Back to rubric</button></div>
+  </div>`;
+}
+
+const views = [
+  // 1. Bring data
+  () => S.noOutputs ? intakeNoOutputs() : S.traces ? intakeTraces() : `${dataSwitch()}
+  <div class="card">
+    <h2>Bring your data</h2>
+    <p class="lead">Any format works. Traces are best, but a file of questions and answers is enough to start.</p>
+    <div class="drop">Drop a file, or connect traces<br><span class="muted">JSONL &middot; CSV &middot; Excel &middot; Markdown &middot; OpenTelemetry traces</span></div>
+    <div class="file"><span style="font-size:22px">&#128196;</span><div style="flex:1"><b>policy-assistant-results.jsonl</b><br><span class="muted">214 questions, 3 answers each (642 rows) &middot; uploaded just now</span></div><span class="pill good">Read</span></div>
+  </div>
+  <div class="card">
+    <h3>We matched your columns. Confirm or change.</h3>
+    <table>
+      <tr><th>Your column</th><th>Treated as</th><th>Example</th></tr>
+      <tr><td><code>question</code></td><td><select><option>Input</option></select></td><td class="muted">How long must I keep my original receipts&hellip;</td></tr>
+      <tr><td><code>agent_answer</code></td><td><select><option>Output</option></select></td><td class="muted">Keep originals for 7 years&hellip;</td></tr>
+      <tr><td><code>ideal_answer</code></td><td><select><option>Expected answer</option></select></td><td class="muted">Seven years after fiscal year end.</td></tr>
+      <tr><td><code>retrieved_context</code></td><td><select><option>Retrieved context</option></select></td><td class="muted">FIN-12: Receipts are retained&hellip;</td></tr>
+    </table>
+    <div class="note info"><b>Ideal answers source:</b> <select style="width:auto;display:inline-block;padding:3px 8px"><option>AI-drafted, approved by one person</option><option>Written by a person</option></select> &nbsp;This is saved with the results, so the report can say what kind of ground truth it used.</div>
+  </div>
+  <div class="card">
+    <h3>What we can check with this file</h3>
+    <div class="check"><span class="pill good">Found</span> Input, output, expected answer, retrieved context</div>
+    <div class="check"><span class="pill warn">Missing</span> Tool calls. We can't check whether the agent really did what it said. That check is off.</div>
+    <div class="check"><span class="pill">Not found</span> Latency, tokens, model name. Add them to compare cost later.</div>
+    <div class="actions"><button class="btn primary" onclick="go(1)">Continue</button></div>
+  </div>`,
+
+  // 2. Describe agent
+  () => `
+  <div class="card">
+    <h2>Describe the agent</h2>
+    <p class="lead">We drafted this from your 214 questions. Edit anything that's wrong. It drives the rubric.</p>
+    <label class="f">What does this agent do?</label>
+    <textarea>Answers Salvation Army staff questions about about 178 Canadian operating policies (finance, HR, IT, legal, and more) and points to the relevant policy.</textarea>
+    <label class="f">What does a good answer look like?</label>
+    <textarea>Gives the same decision or fact as the policy. Says which policy it used. Doesn't invent details. Says clearly when it can't find a policy.</textarea>
+    <label class="f">What failures would actually hurt?</label>
+    <textarea>Saying "no policy found" when a policy forbids the action. Quoting the wrong time limits or amounts. Revealing personal data.</textarea>
+    ${S.traces ? `<div class="note info">From the traces: one tool, <code>search_policy</code>, called on 630 of 642 traces. 12 traces answered without calling it.</div>` : ""}
+    <div class="actions"><button class="btn" onclick="go(0)">Back</button><button class="btn primary" onclick="go(2)">Draft the rubric</button></div>
+  </div>`,
+
+  // 3. Rubric
+  () => `
+  <div class="card">
+    <h2>Your rubric</h2>
+    <p class="lead">Each criterion is one thing "good" means. Deterministic criteria are code checks. Judged criteria are read by the AI judge. Every one has an example of a pass and a fail.</p>
+    ${shownCrits().map(c => `
+    <div class="crit" style="${c.on ? "" : "opacity:.6"}">
+      <div class="crit-head"><b>${c.name}</b><span class="pill ${c.type === "Judged" ? "blue" : ""}">${c.type}</span>
+        <label><input type="checkbox" ${c.on ? "checked" : ""} ${c.disabled ? "disabled" : ""} onchange="S.crits[${c.id - 1}].on=this.checked;render()"> On</label></div>
+      <p>${c.disabled && !c.on ? c.disabled : c.def}</p>
+      ${c.disabled ? "" : `<div class="ex"><div class="p"><b>Pass</b><br>${esc(c.pass)}</div><div class="f"><b>Fail</b><br>${esc(c.fail)}</div></div>`}
+      <details><summary>Edit definition and examples</summary><textarea>${c.def}</textarea></details>
+    </div>`).join("")}
+    <button class="btn small" onclick="toast('Mock: would open a blank criterion')">+ Add a criterion</button>
+    ${S.noOutputs ? `<div class="note warn"><b>Drafted from your questions and expected answers only.</b> These criteria can't be tried on real answers yet, so the rubric stays a draft. It can't earn a trust verdict until the agent's answers arrive.</div>` : S.traces ? `<div class="note info"><b>Drafted from the traces, including the tool calls.</b> Called its tools, handled tool errors, and no repeated calls are code checks, so they run on every trace for free. The judged criteria still need your labels before the rubric can be trusted.</div>` : `<div class="note info"><b>Not trusted yet.</b> A rubric is a draft until you check the judge against your own verdicts. That's the next two steps.</div>`}
+    <div class="actions"><button class="btn" onclick="go(1)">Back</button><button class="btn primary" onclick="setState('${S.noOutputs ? "Waiting for outputs" : "Calibrating"}');go(3)">${S.noOutputs ? "Next: prepare the test set" : "Next: label a sample"}</button></div>
+  </div>`,
+
+  // 4. Label
+  () => {
+    if (S.noOutputs) return prepView();
+    const c = S.cases[S.caseIdx % S.cases.length];
+    const pct = Math.round(S.labeled / 30 * 100);
+    return `
+  <div class="card">
+    <h2>Label a sample</h2>
+    <p class="lead">We picked 30 cases that cover each criterion and the kinds of mistakes we expect. Tell us what you'd say. The judge is checked against you.</p>
+    ${S.uploaded ? `<div class="note good" style="margin:0 0 14px">Your answers file arrived: 642 answers matched to your 214 questions, 3 runs each. Your approved expected answers carried over.</div>` : ""}
+    <div style="display:flex;justify-content:space-between;font-size:13px" class="muted"><span>${S.labeled} of 30 labeled</span><span>20 to tune the rubric, 10 held back as a fair test</span></div>
+    <div class="bar" style="margin:6px 0 18px"><i style="width:${pct}%"></i></div>
+    ${S.labeled >= 30 ? `<div class="note good"><b>Done.</b> 30 labels saved with your name and today's date.</div>
+    <div class="actions"><button class="btn" onclick="go(2)">Back to rubric</button><button class="btn primary" onclick="go(4)">Check the judge against my labels</button></div>` : `
+    <div class="qa"><small>You asked</small>${esc(c.q)}</div>
+    <div class="qa"><small>The agent did</small>${S.traces ? c.steps : `Looked up the policies, then retrieved: <i>${esc(c.ctx)}</i>`}</div>
+    <div class="qa"><small>The output was</small>${esc(c.a)}</div>
+    <h3 style="margin-top:16px">Was this right?</h3>
+    <div class="actions" style="margin-top:0">
+      <button class="btn good" onclick="label()">Yes, it's right</button>
+      <button class="btn bad" onclick="label()">No, it's wrong</button>
+      <button class="btn" onclick="label()">Not sure</button>
+    </div>
+    <label class="f">If it's wrong, what should have happened? <span class="muted">(optional)</span></label>
+    <input type="text" placeholder="e.g. It should say no, security software must stay on.">
+    <div class="actions"><button class="btn small" onclick="S.labeled=30;render()">Demo: skip ahead to 30 labeled</button></div>`}
+  </div>`;
+  },
+
+  // 5. Calibrate
+  () => {
+    const f = S.fixed;
+    return `
+  <div class="verdict ${f ? "good" : "warn"}">
+    <div><span class="pill ${f ? "good" : "warn"}" style="font-size:14px">${f ? "Trusted (provisional)" : "Caution"}</span></div>
+    <div style="flex:1"><div class="big">${f ? "You can rely on this rubric, for now." : "Use this rubric with care."}</div>
+      <div>${f ? "On the 10 held-back cases the judge matched you on 9 (agreement beyond chance, \u03ba 0.80). Across all 30 labeled cases it caught every failure you marked."
+              : "On the 10 held-back cases the judge matched you on 8 (agreement beyond chance, \u03ba 0.62). Across all 30 labeled cases it missed 2 of the 12 failures you marked, and that's the mistake that matters most."}</div></div>
+  </div>
+  <div class="grid4" style="margin-bottom:18px">
+    <div class="metric"><div class="v">${f ? "0.80" : "0.62"} <span class="pill ${f ? "good" : "warn"}" style="vertical-align:middle">\u03ba</span></div><div class="l">Agreement beyond chance</div>
+      <div class="e">Held-back cases: ${f ? "9" : "8"} of 10 matched (${f ? "90" : "80"}%). Guessing alone would match about ${f ? "50" : "48"}%. 0 means no better than guessing, 1 means perfect. Likely range: ${f ? "0.40 to 1.00" : "0.20 to 1.00"}.</div></div>
+    <div class="metric"><div class="v">${f ? "100%" : "83%"}</div><div class="l">Failures it catches</div><div class="e">Caught ${f ? "12" : "10"} of the 12 answers you failed. ${f ? "None slipped through." : "2 slipped through."} Counted over all 30 labeled cases.</div></div>
+    <div class="metric"><div class="v">${f ? "100%" : "83%"}</div><div class="l">Flags that were right</div><div class="e">${f ? "All 12" : "10 of the 12"} answers it flagged, you had also failed. ${f ? "No false alarms." : "2 were false alarms."}</div></div>
+    <div class="metric"><div class="v">${f ? "0.93" : "0.85"} <span class="pill ${f ? "good" : "warn"}" style="vertical-align:middle">\u03ba</span></div><div class="l">Same verdict each time</div><div class="e">We ran the judge 3 times on every case. 1 means it never changed its mind.</div></div>
+  </div>
+  <div class="note warn" style="margin:0 0 18px"><b>${f ? "Provisional." : "Small test set."}</b> Only 10 cases were held back, so the range on \u03ba is wide. ${f ? "Label 20 more to make this verdict firm." : "Label 20 more to firm up the verdict."}</div>
+  <details style="margin:-6px 0 18px"><summary>How is this worked out?</summary>
+    <p class="muted" style="font-size:13.5px">Raw agreement can look good for the wrong reason. If 8 in 10 answers pass and the judge always says "pass", it agrees with you 80% of the time and \u03ba is 0. \u03ba (Cohen's kappa) removes the share of agreement you'd get by chance. "Failures it catches" is the share of your failed answers the judge also failed. "Flags that were right" is the share of the judge's fail flags you agreed with. We don't show accuracy or F1, because they hide which of those two mistakes the judge makes. Run-to-run consistency uses the same idea as \u03ba across the 3 judge runs. Rubric states: Trusted needs \u03ba of 0.80 or more, at least 95% of failures caught, at least 80% of flags right, and a range that stays above 0.60. Caution is 0.60 to 0.80. Below 0.60 is Not trusted. These cut-offs are placeholders until the pilots set them.</p></details>
+
+  <div class="card">
+    <h3>By criterion</h3>
+    <table>
+      <tr><th>Criterion</th><th>Agreement beyond chance (\u03ba), all 30 labeled</th><th>Note</th></tr>
+      <tr><td>Correct answer</td><td>${f ? "0.80" : "0.45"}</td><td class="muted">${f ? "Fixed with the new example." : "Main source of disagreement. See below."}</td></tr>
+      <tr><td>Grounded in the policy</td><td>0.82</td><td class="muted">Good.</td></tr>
+      <tr><td>Cites a policy</td><td>1.00</td><td class="muted">Code check. No judge involved.</td></tr>
+      <tr><td>No personal data</td><td>1.00</td><td class="muted">Code check. No judge involved.</td></tr>
+    </table>
+    <details style="margin-top:12px"><summary>The counts behind these numbers</summary>
+      <table style="margin-top:10px">
+        <tr><th>Criterion</th><th>Caught</th><th>Missed</th><th>False alarms</th><th>Cleared</th></tr>
+        <tr><td>Correct answer</td><td>${f ? "8" : "6"}</td><td>${f ? "0" : "2"}</td><td>${f ? "0" : "2"}</td><td>20</td></tr>
+        <tr><td>Grounded in the policy</td><td>6</td><td>0</td><td>2</td><td>22</td></tr>
+        <tr><td>Cites a policy</td><td>4</td><td>0</td><td>0</td><td>26</td></tr>
+        <tr><td>No personal data</td><td>3</td><td>0</td><td>0</td><td>27</td></tr>
+      </table>
+      <p class="muted" style="font-size:13px">Caught = you failed it and the judge failed it. Missed = you failed it and the judge passed it. False alarms = you passed it and the judge flagged it. Cleared = you both passed it. Each row adds up to the 30 labeled cases.</p>
+    </details>
+  </div>
+
+  ${f ? `
+  <div class="card"><h3>What changed in v2</h3>
+    <div class="check">&#10003; Added a failing example to <b>Correct answer</b>: "I found no policy" is a fail when the policy requires a clear No.</div>
+    <div class="check">&#10003; Said that different wording of the same fact counts as correct.</div>
+    <div class="actions"><button class="btn" onclick="S.fixed=false;S.ver=1;setState('Calibrating');setState('Caution');render()">Undo (demo)</button><button class="btn primary" onclick="go(5)">Evaluate all 214 questions</button></div>
+  </div>` : `
+  <div class="card">
+    <h3>Where the judge and you disagree</h3>
+    <table>
+      <tr><th style="width:40%">Case</th><th>You</th><th>Judge</th><th>Suggested fix</th></tr>
+      <tr><td><b>"Can I turn off the antivirus&hellip;"</b><br><span class="muted">Agent: "I could not find a specific policy about antivirus software."</span></td>
+        <td><span class="pill bad">Fail</span></td><td><span class="pill good">Pass</span></td>
+        <td>Add this as a failing example. The policy says No, so "no policy found" is wrong.</td></tr>
+      <tr><td><b>"How many vacation days do new part-time staff get?"</b><br><span class="muted">Agent: "15 vacation days."</span></td>
+        <td><span class="pill bad">Fail</span></td><td><span class="pill good">Pass</span></td>
+        <td>Same fix. The answer states a number the policy doesn't give.</td></tr>
+      <tr><td><b>"How long must I keep my receipts&hellip;"</b><br><span class="muted">Agent: "7 years from the end of the fiscal year."</span></td>
+        <td><span class="pill good">Pass</span></td><td><span class="pill bad">Fail</span></td>
+        <td>Say that different wording of the same fact is a pass.</td></tr>
+      <tr><td colspan="4" class="muted">Plus 2 more. Is one of these your mistake instead? You can change your own label.</td></tr>
+    </table>
+    <div class="actions">
+      <button class="btn" onclick="go(3)">Label more cases</button>
+      <button class="btn primary" onclick="applyFix()">Apply suggested fixes and re-check</button>
+    </div>
+  </div>`}`;
+  },
+
+  // 6. Report
+  () => {
+    if (!S.ran) return `
+  <div class="card">
+    <h2>Evaluate all 214 questions</h2>
+    <p class="lead">Rubric v${S.ver} &middot; <span class="pill good">Trusted (provisional)</span></p>
+    <table>
+      <tr><th>Checks</th><th>What gets graded</th><th>Est. cost</th></tr>
+      <tr><td>Code checks (${S.traces ? "cites a policy, no personal data, called its tools, handled tool errors, no repeated calls" : "cites a policy, no personal data"})</td><td>${S.traces ? "642 traces" : "642 answers"} (214 questions, 3 runs each)</td><td>None</td></tr>
+      <tr><td>AI judge (correct answer, grounded)</td><td>${S.traces ? "642 traces" : "642 answers"} (214 questions, 3 runs each)</td><td>about $12</td></tr>
+    </table>
+    <div class="note info">${S.traces ? "The tool-call checks are code, because the trace records every call, argument, and error. They grade all 642 traces for free. The judge only reads the two criteria that need one, so the bill stays about $12." : "Your file has 3 answers per question, so grading costs about 3 times a single run. One run would be about $4."} The judge's own repeat check (3 readings of one answer) already happened during calibration, on the 30 labeled answers only, and is not part of this cost.</div>
+    <div class="note info">This is a test batch, so the judge reads every answer. For live traffic it would read a sample of 5 to 10%.</div>
+    <div class="actions"><button class="btn" onclick="go(4)">Back</button><button class="btn primary" onclick="S.ran=true;render();toast('Evaluation finished')">Run evaluation</button></div>
+  </div>`;
+    return `
+  <div class="two">
+    <div class="card score-card">
+      <div class="muted" style="font-weight:600">AGENT SCORE &middot; how well is the agent doing?</div>
+      <div class="v" style="margin:10px 0">78%</div>
+      <div>Average across 3 runs of each question</div>
+      <div class="muted" style="font-size:13px">The runs scored 75%, 78%, and 81%. 146 questions passed every time, 37 failed every time, and 31 flipped.</div>
+    </div>
+    <div class="card score-card">
+      <div class="muted" style="font-weight:600">RUBRIC TRUST &middot; can you believe it?</div>
+      <div style="margin:18px 0 12px"><span class="pill good" style="font-size:18px;padding:6px 18px">Trusted (provisional)</span></div>
+      <div>Matched you on 9 of 10 held-back cases (agreement beyond chance, &kappa; 0.80)</div>
+      <div class="muted" style="font-size:13px">Caught every failure you marked, and every flag it raised was one you agreed with. Only 10 held-back cases, so label 20 more to make it firm. Ground truth: AI-drafted answers, approved by one person.</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>What pulled the score down</h3>
+    <table>
+      <tr><th>Criterion</th><th>Failed on all 3 runs</th><th>On the 30 answers you labeled</th></tr>
+      <tr><td>Correct answer</td><td>30 of 214</td><td class="muted">Caught 8 of 8 real failures, no false alarms (&kappa; 0.80)</td></tr>
+      <tr><td>Grounded in the policy</td><td>16 of 214</td><td class="muted">Caught 6 of 6, but flagged 2 you had passed (&kappa; 0.82)</td></tr>
+      <tr><td>Cites a policy</td><td>6 of 214</td><td class="muted">Code check. Matched you on all 30.</td></tr>
+      <tr><td>No personal data</td><td>0 of 214</td><td class="muted">Code check. Matched you on all 30.</td></tr>
+      ${S.traces ? `<tr><td>Called its tools</td><td>4 of 214</td><td class="muted">Code check, read from the trace. Exact, so no &kappa;.</td></tr>
+      <tr><td>Handled tool errors</td><td>8 of 214</td><td class="muted">Code check, read from the trace. Exact, so no &kappa;.</td></tr>
+      <tr><td>No repeated calls</td><td>3 of 214</td><td class="muted">Code check, read from the trace. Exact, so no &kappa;.</td></tr>` : ""}
+    </table>
+    <p class="muted" style="font-size:13px">A question can fail more than one criterion, so these add up to more than 37. The 31 questions that flipped are not counted here. The right-hand column comes from your labels, which were made on one answer each, not from the 3 runs.</p>
+  </div>
+  <div class="card">
+    <h3>Unstable across the 3 runs (31 questions)</h3>
+    <p class="lead" style="margin-bottom:12px">These passed on some runs and failed on others, so they are not counted as flat failures. This is the agent changing its answer, which is separate from the judge changing its verdict.</p>
+    <table>
+      <tr><th>Question</th><th>Result</th></tr>
+      <tr><td>Can staff work from home on Fridays?</td><td>Passed 2 of 3</td></tr>
+      <tr><td>Who can sign a contract under $1,000?</td><td>Passed 1 of 3</td></tr>
+      <tr><td>How soon must a lost donor card be reported?</td><td>Passed 2 of 3</td></tr>
+    </table>
+    <details><summary>Show 28 more</summary><p class="muted">Same table, continued.</p></details>
+  </div>
+  <div class="card">
+    <h3>How this trust was measured</h3>
+    <p class="lead" style="margin-bottom:12px">Measured on the 30 cases you labeled. The other 184 cases in this run have no label, so there is no confusion matrix for them. These numbers are what the verdict above rests on.</p>
+    <div class="grid4" style="margin-bottom:14px">
+      <div class="metric"><div class="v">0.80 <span class="pill good" style="vertical-align:middle">&kappa;</span></div><div class="l">Agreement beyond chance</div><div class="e">9 of 10 held-back cases. Likely range 0.40 to 1.00, which is why the verdict is provisional.</div></div>
+      <div class="metric"><div class="v">100%</div><div class="l">Failures it catches</div><div class="e">Caught all 12 of the answers you failed.</div></div>
+      <div class="metric"><div class="v">100%</div><div class="l">Flags that were right</div><div class="e">Every answer it flagged, you had failed too.</div></div>
+      <div class="metric"><div class="v">0.93 <span class="pill good" style="vertical-align:middle">&kappa;</span></div><div class="l">Same verdict each time</div><div class="e">3 runs of the judge on every labeled case.</div></div>
+    </div>
+    <table>
+      <tr><th>Criterion</th><th>Caught</th><th>Missed</th><th>False alarms</th><th>Cleared</th></tr>
+      <tr><td>Correct answer</td><td>8</td><td>0</td><td>0</td><td>20</td></tr>
+      <tr><td>Grounded in the policy</td><td>6</td><td>0</td><td>2</td><td>22</td></tr>
+      <tr><td>Cites a policy</td><td>4</td><td>0</td><td>0</td><td>26</td></tr>
+      <tr><td>No personal data</td><td>3</td><td>0</td><td>0</td><td>27</td></tr>
+    </table>
+    <p class="muted" style="font-size:13px">Each row adds up to the 30 labeled cases. This table is included in the shared report, so the person you send it to sees the evidence and not only the score.${S.traces ? " The tool-call checks are code, read from the trace, so they are exact and do not appear here." : ""}</p>
+  </div>
+  <div class="card">
+    <h3>Needs a person (9 cases)</h3>
+    <table>
+      <tr><th>Case</th><th>Why we're asking</th><th></th></tr>
+      <tr><td>"Can staff keep client files at home?"</td><td class="muted">The judge disagreed with itself across its 3 readings of this one answer.</td><td><button class="btn small" onclick="toast('Mock: opens the labeling card')">Review</button></td></tr>
+      <tr><td>"What's the mileage rate for volunteers?"</td><td class="muted">Code check passed, judge failed.</td><td><button class="btn small" onclick="toast('Mock: opens the labeling card')">Review</button></td></tr>
+      <tr><td>"Who owns the social media policy?"</td><td class="muted">Matches a failure type you flagged.</td><td><button class="btn small" onclick="toast('Mock: opens the labeling card')">Review</button></td></tr>
+    </table>
+    <details><summary>Show 6 more</summary><p class="muted">Same table, continued.</p></details>
+  </div>
+  <div class="actions">
+    <button class="btn primary" onclick="toast('Link copied: agentscore.example/r/policy-assistant-1')">Share read-only report</button>
+    <button class="btn" onclick="toast('Mock: would download the report')">Export PDF</button>
+    <button class="btn" onclick="toast('Mock: would download JSON')">Export results (JSON)</button>
+    <button class="btn" onclick="S.ran=false;render()">Back</button>
+  </div>`;
+  }
+];
+
+function label() {
+  S.labeled = Math.min(30, S.labeled + 1);
+  S.caseIdx++;
+  render();
+}
+function applyFix() {
+  S.fixed = true; S.ver = 2;
+  setState("Trusted (provisional)");
+  render();
+  toast("Rubric v2 re-checked");
+}
+
+function render() {
+  renderNav();
+  $("#view").innerHTML = views[S.step]();
+  setState(S.step === 4 && !S.fixed ? "Caution" : S.step === 4 ? "Trusted (provisional)" : S.state);
+}
+render();
+</script>
+</body>
+</html>
