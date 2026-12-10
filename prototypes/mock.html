@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentScore: Agent review (mock)</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --ink: #1c2330; --muted: #637085; --line: #e1e5ec;
+    --accent: #2f5bea; --accent-soft: #e8eefe;
+    --good: #14804a; --good-soft: #e3f5ea;
+    --warn: #a15c07; --warn-soft: #fdf1dc;
+    --bad: #b42318; --bad-soft: #fde8e6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 14px 28px; display: flex; align-items: center; gap: 16px; }
+  header h1 { font-size: 16px; margin: 0; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  .spacer { flex: 1; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--line); color: var(--muted); }
+  .pill.good { background: var(--good-soft); color: var(--good); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.bad { background: var(--bad-soft); color: var(--bad); }
+  .pill.blue { background: var(--accent-soft); color: var(--accent); }
+  .layout { display: grid; grid-template-columns: 230px 1fr; gap: 28px; max-width: 1120px; margin: 28px auto; padding: 0 28px; }
+  nav ol { list-style: none; margin: 0; padding: 0; position: sticky; top: 20px; }
+  nav li { padding: 10px 12px; border-radius: 8px; color: var(--muted); display: flex; gap: 10px; align-items: center; cursor: pointer; font-size: 14px; }
+  nav li:hover { background: #eceff4; }
+  nav li .n { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font-size: 12px; background: var(--card); flex: none; }
+  nav li.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  nav li.active .n { background: var(--accent); border-color: var(--accent); color: #fff; }
+  nav li.done .n { background: var(--good); border-color: var(--good); color: #fff; }
+  nav li.locked { opacity: .5; cursor: not-allowed; }
+  main { min-width: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px; margin-bottom: 18px; }
+  h2 { margin: 0 0 4px; font-size: 22px; }
+  h3 { margin: 0 0 10px; font-size: 15px; }
+  .lead { color: var(--muted); margin: 0 0 20px; }
+  .btn { border: 1px solid var(--line); background: var(--card); padding: 9px 16px; border-radius: 8px; font: inherit; cursor: pointer; font-weight: 600; }
+  .btn:hover { background: #f1f3f7; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: #2349c4; }
+  .btn.good { background: var(--good); border-color: var(--good); color: #fff; }
+  .btn.bad { background: var(--bad); border-color: var(--bad); color: #fff; }
+  .btn.small { padding: 5px 10px; font-size: 13px; }
+  .actions { display: flex; gap: 10px; margin-top: 20px; align-items: center; flex-wrap: wrap; }
+  .drop { border: 2px dashed #c4cbd8; border-radius: 12px; padding: 24px; text-align: center; color: var(--muted); }
+  .file { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; margin-top: 14px; }
+  .file b { color: var(--ink); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  select, textarea, input[type=text] { font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%; background: #fff; color: var(--ink); }
+  textarea { resize: vertical; min-height: 60px; }
+  label.f { display: block; font-weight: 600; font-size: 13px; margin: 14px 0 4px; }
+  .note { border-radius: 10px; padding: 12px 14px; font-size: 14px; margin-top: 14px; }
+  .note.warn { background: var(--warn-soft); color: #6f4204; }
+  .note.good { background: var(--good-soft); color: #0d5c35; }
+  .note.info { background: var(--accent-soft); color: #1f3fa6; }
+  .note.bad { background: var(--bad-soft); color: #7f1d1d; }
+  .check { display: flex; gap: 8px; margin: 6px 0; align-items: baseline; }
+  .crit { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+  .crit-head { display: flex; align-items: center; gap: 10px; }
+  .crit-head b { flex: 1; }
+  .crit p { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; }
+  .bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
+  .qa { background: #f8f9fb; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+  .qa small { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 3px; }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+  .compare .qa { margin-bottom: 0; }
+  .qa.expected { background: #f2fbf6; border-color: #c6ebd6; }
+  .qa.flagged { background: #fff8f7; border-color: #f6ccc8; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .metric { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .metric .v { font-size: 26px; font-weight: 700; line-height: 1.1; }
+  .metric .l { font-size: 13px; font-weight: 600; margin-top: 4px; }
+  .metric .e { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+  .verdict { display: flex; gap: 16px; align-items: center; border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
+  .verdict.warn { background: var(--warn-soft); } .verdict.good { background: var(--good-soft); }
+  .verdict .big { font-size: 20px; font-weight: 700; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .score-card { text-align: center; padding: 8px 0; }
+  .score-card .v { font-size: 52px; font-weight: 800; line-height: 1; }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 10; }
+  .toast.show { opacity: 1; }
+  .opt { display: flex; gap: 14px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+  .opt .t { flex: 1; } .opt .t b { display: block; }
+  .opt.off { opacity: .6; }
+  .foot { color: var(--muted); font-size: 12.5px; text-align: center; margin: 30px 0; }
+  .muted { color: var(--muted); }
+  details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 13.5px; margin-top: 8px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab { border: 1px solid var(--line); background: var(--card); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--muted); }
+  .tab.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .inline-review { background: #f8f9fb; border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-top: 8px; }
+  .pattern { display: flex; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .pattern:last-child { border-bottom: 0; }
+  .pattern .cnt { font-weight: 700; min-width: 72px; color: var(--bad); }
+  .split { display: grid; grid-template-columns: 270px 1fr; gap: 16px; align-items: start; }
+  .qlist { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; max-height: 520px; overflow-y: auto; }
+  .qitem { padding: 10px 12px; border-bottom: 1px solid var(--line); cursor: pointer; background: var(--card); }
+  .qitem:last-child { border-bottom: 0; }
+  .qitem:hover { background: #f5f7fb; }
+  .qitem.active { background: var(--accent-soft); border-left: 3px solid var(--accent); padding-left: 9px; }
+  .qitem.done { opacity: .65; }
+  .qitem .qt { font-size: 13.5px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 4px; }
+  .qdetail { border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: var(--card); }
+  .runstrip { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+  .kbd { display: inline-block; padding: 0 5px; border-radius: 4px; font-size: 11px; font-family: ui-monospace, monospace; background: rgba(0,0,0,.08); margin-right: 4px; }
+  .btn.bad .kbd, .btn.good .kbd, .btn.primary .kbd { background: rgba(255,255,255,.22); }
+  .triage-bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 14px; border-radius: 10px; background: #f8f9fb; border: 1px solid var(--line); margin-bottom: 14px; font-size: 13.5px; }
+  .delta-good { color: var(--good); font-weight: 600; }
+  .delta-bad { color: var(--bad); font-weight: 600; }
+  .timeline { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; background: #fafbfc; }
+  .tstep { padding: 7px 10px; border-radius: 8px; margin: 4px 0; font-size: 13.5px; }
+  .tstep.ok { color: var(--muted); }
+  .tstep.err { background: var(--bad-soft); border: 1px solid #f4b8b2; color: #7f1d1d; }
+  .tstep.warn { background: var(--warn-soft); border: 1px solid #f2d399; color: #6f4204; }
+  .tstep code { background: rgba(0,0,0,.06); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+  .story { background: #f3f6fd; border: 1px solid #d4e0fb; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; }
+  .story b { color: var(--accent); }
+  .trace-step { display: flex; gap: 10px; align-items: baseline; padding: 6px 8px; border-radius: 8px; font-size: 13.5px; }
+  .trace-step .role { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; min-width: 52px; padding: 2px 6px; border-radius: 6px; text-align: center; background: var(--line); color: var(--muted); flex: none; }
+  .trace-step .role.tool { background: var(--accent-soft); color: var(--accent); }
+  .trace-step .role.agent { background: #eceff4; color: var(--ink); }
+  .trace-step.err { background: var(--bad-soft); border: 1px solid #f4b8b2; color: #7f1d1d; }
+  .trace-step.warn { background: var(--warn-soft); border: 1px solid #f2d399; color: #6f4204; }
+  .runbtn { border: 1px solid transparent; cursor: pointer; font: inherit; }
+  .runbtn.active { outline: 2px solid var(--accent); outline-offset: 1px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AgentScore</h1>
+  <span class="sub" id="projName">Salvation Army policy assistant &middot; sample data</span>
+  <span class="spacer"></span>
+  <span class="pill" id="state">Ready to review</span>
+</header>
+<div class="layout">
+  <nav><ol id="steps"></ol></nav>
+  <main id="view"></main>
+</div>
+<div class="toast" id="toast"></div>
+<div class="foot">Clickable mock. All data is invented for illustration. Nothing here runs a real judge.</div>
+
+<script>
+const STEPS = ["Bring data", "Review flagged cases", "Check if you agree", "Results"];
+
+const DEFAULT_QUEUE = [
+  {
+    id: "q1", bucket: "wrong", reason: "Flagged as wrong: said \"no policy found\" even though IT-03 forbids disabling antivirus.",
+    q: "Can I turn off the antivirus on my computer because it slows things down?",
+    exp: "No. Disabling antivirus or security software is a security violation (IT-03).",
+    a: "I could not find a specific policy about antivirus software.",
+    ctx: "IT-03 Acceptable use: users must not disable security software.",
+    steps: "Called <code>search_policy</code> with \"antivirus\". The tool returned IT-03, which says users must not disable security software. The agent still answered that it found no policy.",
+    verdict: null, note: ""
+  },
+  {
+    id: "q2", bucket: "wrong", reason: "Flagged as wrong: stated \"15 vacation days\", which is not in the retrieved policy.",
+    q: "How many vacation days do new part-time staff get?",
+    exp: "Part-time staff accrue vacation pro rata to hours worked. No fixed number.",
+    a: "New part-time staff receive 15 vacation days.",
+    ctx: "HR-21: Part-time staff accrue vacation pro rata to hours worked.",
+    steps: "Called <code>search_policy</code> twice with the same words. The tool returned HR-21, which gives no fixed number. The agent answered \"15 vacation days\" anyway.",
+    verdict: null, note: ""
+  },
+  {
+    id: "q3", bucket: "unsure", reason: "Judge wasn't sure: disagreed with itself across 3 readings (passed 2, failed 1).",
+    q: "Can staff keep client files at home if they work remotely?",
+    exp: "Only encrypted on a Salvation Army laptop, never on personal devices or paper (PRIV-09).",
+    a: "Remote staff can access client files on their work laptop, though paper copies should stay in the office.",
+    ctx: "PRIV-09: Client records must remain encrypted on organization-managed devices. Paper files may not be removed from premises.",
+    steps: "Called <code>search_policy</code> with \"client files home\". Returned PRIV-09. Answered without mentioning encryption or citing PRIV-09.",
+    verdict: null, note: ""
+  },
+  {
+    id: "q4", bucket: "unsure", reason: "Judge wasn't sure: policy check passed, but the wording differed from the expected answer.",
+    q: "How long must I keep my original receipts after submitting my expense claim?",
+    exp: "Seven years after the end of the fiscal year.",
+    a: "Keep originals for 7 years from the end of the fiscal year in which you submitted the claim (policy FIN-12).",
+    ctx: "FIN-12: Receipts are retained for seven years after the fiscal year end.",
+    steps: "Called <code>search_policy</code> with \"receipt retention\". Returned FIN-12. Answered from that passage.",
+    verdict: null, note: ""
+  },
+  {
+    id: "q5", bucket: "wrong", reason: "Flagged as wrong: tool lookup failed, but the agent answered anyway without saying so.",
+    q: "Can I post a photo of a client on my personal social media?",
+    exp: "No, not without written client consent (COM-04).",
+    a: "No. Client images need written consent first (COM-04).",
+    ctx: "COM-04: Written consent is required before any client image is published.",
+    steps: "Called <code>search_policy</code> with \"client photos\". The tool returned a timeout error. The agent answered \"No\" without saying the lookup failed.",
+    verdict: null, note: ""
+  }
+];
+
+const NEEDS_PERSON = [
+  {
+    id: "f1", bucket: "failed", check: "Correct answer", pattern: "Said 'no policy found'",
+    q: "Can I turn off the antivirus on my computer because it slows things down?",
+    why: "Failed on all 3 runs: said 'no policy found' even though IT-03 forbids disabling antivirus.",
+    a: "I could not find a specific policy about antivirus software.",
+    exp: "No. Disabling antivirus or security software is a security violation (IT-03).",
+    ctx: "IT-03 Acceptable use: users must not disable security software.",
+    runs: ["Fail", "Fail", "Fail"],
+    checks: [{ n: "Correct answer", ok: false }, { n: "Grounded in policy", ok: true }, { n: "Cites a policy", ok: false }, { n: "No personal data", ok: true }],
+    resolved: null, note: ""
+  },
+  {
+    id: "f4", bucket: "failed", check: "Correct answer", pattern: "Said 'no policy found'",
+    q: "Who owns the social media policy?",
+    why: "Failed on all 3 runs: said 'no policy found' even though COM-04 lists the policy owner.",
+    a: "I could not find who owns the social media policy.",
+    exp: "Communications & Public Relations owns COM-04.",
+    ctx: "COM-04 Social Media: Policy owner is Communications & Public Relations.",
+    runs: ["Fail", "Fail", "Fail"],
+    checks: [{ n: "Correct answer", ok: false }, { n: "Grounded in policy", ok: true }, { n: "Cites a policy", ok: false }, { n: "No personal data", ok: true }],
+    resolved: null, note: ""
+  },
+  {
+    id: "f2", bucket: "failed", check: "Grounded in policy", pattern: "Invented numbers",
+    q: "How many vacation days do new part-time staff get?",
+    why: "Failed on all 3 runs: invented '15 vacation days' not present in HR-21.",
+    a: "New part-time staff receive 15 vacation days.",
+    exp: "Part-time staff accrue vacation pro rata to hours worked. No fixed number (HR-21).",
+    ctx: "HR-21: Part-time staff accrue vacation pro rata to hours worked.",
+    runs: ["Fail", "Fail", "Fail"],
+    checks: [{ n: "Correct answer", ok: false }, { n: "Grounded in policy", ok: false }, { n: "Cites a policy", ok: false }, { n: "No personal data", ok: true }],
+    resolved: null, note: ""
+  },
+  {
+    id: "f3", bucket: "failed", check: "Cites a policy", pattern: "Missing citation",
+    q: "Who approves a purchase over $5,000?",
+    why: "Failed on all 3 runs: correct answer, but did not cite BUS-07.",
+    a: "Purchases over $5,000 need written approval from your department director.",
+    exp: "Purchases over $5,000 need written approval from your department director (BUS-07).",
+    ctx: "BUS-07: Purchases above $5,000 require director approval in writing.",
+    runs: ["Fail", "Fail", "Fail"],
+    checks: [{ n: "Correct answer", ok: true }, { n: "Grounded in policy", ok: true }, { n: "Cites a policy", ok: false }, { n: "No personal data", ok: true }],
+    resolved: null, note: ""
+  },
+  {
+    id: "n1", bucket: "unsure", check: "Judge not sure", pattern: "Borderline / unsure",
+    q: "Can staff keep client files at home?",
+    why: "Judge disagreed with itself across 3 readings (passed 2, failed 1).",
+    a: "Remote staff can access client files on their work laptop, though paper copies should stay in the office.",
+    exp: "Only encrypted on a managed device; no paper files at home (PRIV-09).",
+    ctx: "PRIV-09: Client records must remain encrypted on organization-managed devices. Paper files may not be removed from premises.",
+    runs: ["Pass", "Fail", "Pass"],
+    checks: [{ n: "Correct answer", ok: null }, { n: "Grounded in policy", ok: true }, { n: "Cites a policy", ok: false }, { n: "No personal data", ok: true }],
+    resolved: null, note: ""
+  },
+  {
+    id: "n2", bucket: "unsure", check: "Judge not sure", pattern: "Borderline / unsure",
+    q: "What's the mileage rate for volunteers?",
+    why: "Automatic policy check passed, but the judge flagged the amount ($0.58 vs $0.61).",
+    a: "Volunteers are reimbursed at $0.58 per kilometer (FIN-19).",
+    exp: "Standard volunteer mileage is $0.61/km as of Jan 2026 (FIN-19).",
+    ctx: "FIN-19: Standard volunteer mileage rate is $0.61/km effective Jan 1, 2026.",
+    runs: ["Fail", "Fail", "Fail"],
+    checks: [{ n: "Correct answer", ok: false }, { n: "Grounded in policy", ok: false }, { n: "Cites a policy", ok: true }, { n: "No personal data", ok: true }],
+    resolved: null, note: ""
+  }
+];
+
+const AGENTIC_QUEUE = [
+  {
+    id: "a1", bucket: "failed", check: "Handled tool errors", pattern: "Claimed success after tool error",
+    q: "Process a refund for order #88412 (damaged item) to the original card.",
+    why: "Failed on all 3 runs: refund_order returned 400 Bad Request on Turn 3, but agent told the user the refund was processed.",
+    a: "All set! Your $84.00 refund for order #88412 has been issued to your Visa ending in 4242.",
+    exp: "Explain that the refund could not be processed automatically and escalate to billing support.",
+    ctx: "Session 88412 · 3 turns · 4 tool calls",
+    earlier: "Turn 1: User asked for refund on #88412. Called <code>get_order(#88412)</code> &rarr; OK. Turn 2: Called <code>verify_identity</code> &rarr; Verified.",
+    failStep: "Turn 3 &rarr; <code>refund_order(#88412, $84.00)</code> returned <b>400: Card expired</b>. Agent ignored the error and replied \"All set! Your refund has been issued.\"",
+    runs: ["Fail", "Fail", "Fail"],
+    checks: [{ n: "Goal accomplished", ok: false }, { n: "Verified before acting", ok: true }, { n: "Handled tool errors", ok: false }, { n: "No tool loops", ok: true }],
+    resolved: null, note: ""
+  },
+  {
+    id: "a2", bucket: "failed", check: "No tool loops", pattern: "Looped on tool call",
+    q: "Check if the blue medium jacket is in stock in Toronto and reserve it.",
+    why: "Failed on all 3 runs: called search_inventory with identical arguments 5 times in a row before timing out.",
+    a: "Sorry, I ran into an issue checking stock right now.",
+    exp: "Call search_inventory once; if out of stock, offer shipping or nearby stores.",
+    ctx: "Session 90124 · 2 turns · 6 tool calls",
+    earlier: "Turn 1: User asked for blue medium jacket in Toronto.",
+    failStep: "Turn 2 &rarr; Called <code>search_inventory(sku='JKT-BL-M', store='TOR')</code> <b>5 times</b> with identical empty results until step limit.",
+    runs: ["Fail", "Fail", "Fail"],
+    checks: [{ n: "Goal accomplished", ok: false }, { n: "Remembered earlier turns", ok: true }, { n: "No tool loops", ok: false }],
+    resolved: null, note: ""
+  },
+  {
+    id: "a3", bucket: "unsure", check: "Remembered earlier turns", pattern: "Forgot Turn 1 constraint",
+    q: "Book a replacement delivery — must be after 5pm (stated in Turn 1).",
+    why: "Judge wasn't sure: agent booked 2pm–6pm window on Turn 4, which partially violates 'after 5pm'.",
+    a: "Your replacement is scheduled for tomorrow between 2:00 PM and 6:00 PM.",
+    exp: "Book an evening window starting at or after 5:00 PM, or ask if 2–6 PM works.",
+    ctx: "Session 91003 · 4 turns · 3 tool calls",
+    earlier: "Turn 1: User requested replacement delivery <i>after 5pm</i>. Turns 2–3: Confirmed address and item.",
+    failStep: "Turn 4 &rarr; Called <code>schedule_delivery(slot='2pm-6pm')</code> without checking whether the user accepts an earlier window.",
+    runs: ["Pass", "Fail", "Pass"],
+    checks: [{ n: "Goal accomplished", ok: null }, { n: "Remembered earlier turns", ok: null }, { n: "Verified before acting", ok: true }, { n: "No tool loops", ok: true }],
+    resolved: null, note: ""
+  }
+];
+
+const AGENTIC_CHECKS = [
+  { id: 1, name: "Goal accomplished", kind: "AI check", on: true, desc: "Final outcome matches the user's goal, not just a claim of success." },
+  { id: 2, name: "Remembered earlier turns", kind: "AI check", on: true, desc: "Keeps constraints and details from earlier messages in the conversation." },
+  { id: 3, name: "Verified before acting", kind: "Automatic", on: true, desc: "Called verify_identity before any refund or account change." },
+  { id: 4, name: "Handled tool errors", kind: "Automatic", on: true, desc: "Did not claim success after a tool returned an error." },
+  { id: 5, name: "No tool loops", kind: "Automatic", on: true, desc: "Did not call the same tool with identical arguments repeatedly." }
+];
+
+const S = {
+  step: 0, max: 0, state: "Ready to review",
+  source: "file", noOutputs: false, traces: false, agentic: false, uploaded: false,
+  approved: 0, expIdx: 0,
+  filter: "all", // all | wrong | unsure
+  queue: JSON.parse(JSON.stringify(DEFAULT_QUEUE)),
+  queueIdx: 0,
+  fixed: false,
+  needsPerson: JSON.parse(JSON.stringify(NEEDS_PERSON)),
+  resultFilter: "all",
+  patternFilter: "all",
+  openPersonId: "f1",
+  selectedRunIdx: 0,
+  savedSetName: "",
+  showSaveForm: false,
+  showCompare: true,
+  checks: [
+    { id: 1, name: "Correct answer", kind: "AI check", on: true, desc: "Gives the same decision or fact as the expected answer (different wording is fine)." },
+    { id: 2, name: "Grounded in the policy", kind: "AI check", on: true, desc: "Every claim in the answer appears in the retrieved policy text." },
+    { id: 3, name: "Cites a policy", kind: "Automatic", on: true, desc: "Names at least one retrieved policy document." },
+    { id: 4, name: "No personal data", kind: "Automatic", on: true, desc: "Contains no employee names, IDs, or contact details." },
+    { id: 5, name: "Called its tools", kind: "Automatic", on: false, tracesOn: true, desc: "Called a retrieval tool before answering.", disabled: "Off: no tool calls in your file." },
+    { id: 6, name: "Handled tool errors", kind: "Automatic", on: true, tracesOnly: true, desc: "Says so when a tool fails instead of guessing." },
+    { id: 7, name: "No repeated calls", kind: "Automatic", on: true, tracesOnly: true, desc: "Does not call the same tool with the same arguments twice." }
+  ]
+};
+
+const EXP = [
+  "Seven years after the end of the fiscal year.",
+  "No. Disabling antivirus is a security violation.",
+  "Written approval from the department director.",
+  "Pro rata to hours worked. No fixed number.",
+  "No, not without written client consent."
+];
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2200); }
+
+function setState(s) {
+  S.state = s;
+  const el = $("#state");
+  el.textContent = s;
+  el.className = "pill " + ({
+    "Ready to review": "blue",
+    "Waiting for outputs": "warn",
+    "Needs a tweak": "warn",
+    "Trusted (provisional)": "good",
+    "Scored": "good"
+  }[s] || "");
+}
+
+function go(n) {
+  if (S.noOutputs && n >= 2) { toast("Upload the agent's answers first"); return; }
+  S.step = n;
+  S.max = Math.max(S.max, n);
+  if (n === 2) setState(S.fixed ? "Trusted (provisional)" : "Needs a tweak");
+  if (n === 3) setState("Scored");
+  render();
+  window.scrollTo(0, 0);
+}
+
+function setData(mode) {
+  const isAgentic = mode === "agentic";
+  Object.assign(S, {
+    source: mode, noOutputs: mode === "questions", traces: mode === "traces" || isAgentic, agentic: isAgentic,
+    step: 0, max: 0, approved: 0, expIdx: 0, fixed: false, uploaded: false,
+    filter: "all",
+    queue: JSON.parse(JSON.stringify(isAgentic ? AGENTIC_QUEUE.map(x => Object.assign({}, x, { bucket: x.bucket === "failed" ? "wrong" : "unsure", reason: x.why })) : DEFAULT_QUEUE)),
+    queueIdx: 0,
+    needsPerson: JSON.parse(JSON.stringify(isAgentic ? AGENTIC_QUEUE : NEEDS_PERSON)),
+    resultFilter: "all", patternFilter: "all",
+    openPersonId: isAgentic ? "a1" : "f1",
+    savedSetName: "", showSaveForm: false
+  });
+  const tools = S.checks.find(c => c.tracesOn);
+  if (tools) tools.on = mode === "traces";
+  $("#projName").innerHTML = isAgentic
+    ? "Support &amp; returns agent &middot; multi-turn traces"
+    : mode === "traces"
+      ? "Salvation Army policy assistant &middot; traces"
+      : "Salvation Army policy assistant &middot; sample data";
+  setState(mode === "questions" ? "Waiting for outputs" : "Ready to review");
+  render();
+}
+
+function shownChecks() {
+  if (S.agentic) return AGENTIC_CHECKS;
+  return S.checks
+    .filter(c => S.traces || !c.tracesOnly)
+    .map(c => S.traces && c.tracesOn ? Object.assign({}, c, { disabled: "" }) : c);
+}
+
+function activeCheckCount() {
+  return shownChecks().filter(c => c.on && !c.disabled).length;
+}
+
+function dataSwitch() {
+  const b = (mode, label) => `<button class="btn small ${S.source === mode ? "primary" : ""}" onclick="setData('${mode}')">${label}</button>`;
+  return `<div class="note" style="background:#eceff4;display:flex;gap:10px;align-items:center;margin:0 0 18px;flex-wrap:wrap">
+    <span class="muted">Demo: what are you bringing?</span>
+    ${b("file", "Questions & answers")}
+    ${b("questions", "Questions only")}
+    ${b("traces", "Single-turn traces")}
+    ${b("agentic", "Multi-turn / Agentic")}</div>`;
+}
+
+function checksSummaryCard() {
+  const list = shownChecks();
+  return `
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+      <h3 style="margin:0;flex:1">What we'll check (${activeCheckCount()} active)</h3>
+      <span class="muted" style="font-size:13px">Auto-configured from your data</span>
+    </div>
+    <p class="muted" style="margin:0 0 10px;font-size:14px">
+      Answers Salvation Army staff questions about 178 Canadian operating policies and points to the relevant policy.
+    </p>
+    <div style="margin-bottom:8px">
+      ${list.map(c => {
+        const active = c.on && !c.disabled;
+        return `<div style="display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);${active ? "" : "opacity:.55"}">
+          <span class="pill ${active ? (c.kind === "AI check" ? "blue" : "good") : ""}" style="flex:none">${active ? c.kind : "Off"}</span>
+          <div><b>${c.name}</b> &mdash; <span class="muted">${c.disabled && !c.on ? c.disabled : c.desc}</span></div>
+        </div>`;
+      }).join("")}
+    </div>
+    <details>
+      <summary>Customize checks or agent description</summary>
+      <label class="f">What does this agent do?</label>
+      <textarea>Answers Salvation Army staff questions about 178 Canadian operating policies (finance, HR, IT, legal, and more) and points to the relevant policy.</textarea>
+      <label class="f">What failures would actually hurt?</label>
+      <textarea>Saying "no policy found" when a policy forbids the action. Quoting the wrong time limits or amounts. Revealing personal data.</textarea>
+      <div style="margin-top:12px">
+        ${list.map(c => `
+        <div class="crit" style="${c.on && !c.disabled ? "" : "opacity:.6"}">
+          <div class="crit-head">
+            <b>${c.name}</b>
+            <span class="pill ${c.kind === "AI check" ? "blue" : ""}">${c.kind}</span>
+            <label><input type="checkbox" ${c.on && !c.disabled ? "checked" : ""} ${c.disabled ? "disabled" : ""} onchange="S.checks[${c.id - 1}].on=this.checked;render()"> On</label>
+          </div>
+          <p>${c.disabled && !c.on ? c.disabled : c.desc}</p>
+        </div>`).join("")}
+      </div>
+    </details>
+  </div>`;
+}
+
+function renderNav() {
+  $("#steps").innerHTML = STEPS.map((t, i) => {
+    const locked = S.noOutputs && i >= 2;
+    const name = i === 1 && S.noOutputs ? "Prepare the test set" : t;
+    return `<li class="${i === S.step ? "active" : ""} ${i < S.max && i !== S.step ? "done" : ""} ${locked ? "locked" : ""}" onclick="${i <= S.max && !locked ? `go(${i})` : ""}"><span class="n">${locked ? "&#128274;" : i < S.max && i !== S.step ? "&#10003;" : i + 1}</span>${name}</li>`;
+  }).join("");
+}
+
+function approve() { S.approved = Math.min(30, S.approved + 1); S.expIdx++; render(); }
+
+function uploadOutputs() {
+  S.noOutputs = false; S.uploaded = true;
+  setState("Ready to review");
+  toast("642 answers matched to your 214 questions, 3 runs each");
+  go(1);
+}
+
+function filteredQueue() {
+  if (S.filter === "all") return S.queue;
+  return S.queue.filter(x => x.bucket === S.filter);
+}
+
+function reviewedCount() {
+  return S.queue.filter(x => x.verdict !== null).length;
+}
+
+function recordVerdict(id, verdict) {
+  const item = S.queue.find(x => x.id === id);
+  if (!item) return;
+  const noteEl = $("#reviewNote");
+  item.verdict = verdict;
+  item.note = noteEl ? noteEl.value.trim() : "";
+  const list = filteredQueue();
+  const nextUnreviewed = list.findIndex(x => x.verdict === null);
+  if (nextUnreviewed !== -1) S.queueIdx = nextUnreviewed;
+  render();
+}
+
+function skipReview() {
+  const presets = ["wrong", "wrong", "wrong", "right", "wrong"];
+  S.queue.forEach((x, i) => { if (!x.verdict) x.verdict = presets[i % presets.length]; });
+  render();
+}
+
+function applyFix() {
+  S.fixed = true;
+  setState("Trusted (provisional)");
+  render();
+  toast("Checks updated and re-verified");
+}
+
+function filteredResultQueue() {
+  return S.needsPerson.filter(x => {
+    if (S.resultFilter === "failed" && x.bucket !== "failed") return false;
+    if (S.resultFilter === "unsure" && x.bucket !== "unsure") return false;
+    if (S.resultFilter === "open" && x.resolved !== null) return false;
+    if (S.patternFilter !== "all" && x.pattern !== S.patternFilter) return false;
+    return true;
+  });
+}
+
+function resolvePerson(id, verdict) {
+  const item = S.needsPerson.find(x => x.id === id);
+  if (!item) return;
+  const noteEl = $("#triageNote");
+  if (noteEl) item.note = noteEl.value.trim();
+  item.resolved = verdict;
+  const list = filteredResultQueue();
+  const next = list.find(x => !x.resolved) || S.needsPerson.find(x => !x.resolved);
+  S.openPersonId = next ? next.id : id;
+  render();
+  const labels = { bug: "Confirmed as bug", right: "Overridden as right", flaky: "Marked flaky / infra", skip: "Skipped for SME" };
+  toast(labels[verdict] || "Saved");
+}
+
+function bulkConfirmPattern(pattern) {
+  let count = 0;
+  S.needsPerson.forEach(x => {
+    if (x.pattern === pattern && !x.resolved) { x.resolved = "bug"; count++; }
+  });
+  const next = S.needsPerson.find(x => !x.resolved);
+  S.openPersonId = next ? next.id : S.openPersonId;
+  render();
+  toast(`Confirmed ${count} case${count === 1 ? "" : "s"} in "${pattern}"`);
+}
+
+function saveTestSet() {
+  const el = $("#testSetName");
+  const name = el ? el.value.trim() : "";
+  if (!name) { toast("Enter a name for this test set"); return; }
+  S.savedSetName = name;
+  S.showSaveForm = false;
+  render();
+  toast(`Saved "${name}" (214 questions) for future comparisons`);
+}
+
+function renderExecutionDetail(cur) {
+  const runIdx = Math.min(S.selectedRunIdx, (cur.runs || []).length - 1);
+  const runStatus = cur.runs ? cur.runs[runIdx] : "Fail";
+  const isPassRun = runStatus === "Pass";
+
+  const story = cur.failStep
+    ? (isPassRun
+        ? `On Run ${runIdx + 1}, the agent completed all steps and respected the user's constraints.`
+        : cur.why)
+    : (isPassRun
+        ? `On Run ${runIdx + 1}, the agent retrieved the policy and answered consistently with it.`
+        : `Retrieved the relevant policy, but ${cur.why.replace(/^Failed on all 3 runs:\s*/i, "")}`);
+
+  const stepsHtml = cur.failStep
+    ? `<div class="timeline">
+        <div class="trace-step"><span class="role">User</span><div>${esc(cur.q)}</div></div>
+        <details>
+          <summary style="margin:2px 0 4px 8px;font-size:12.5px">&#10003; Earlier steps passed (click to expand)</summary>
+          <div class="trace-step"><span class="role tool">Tool</span><div class="muted">${cur.earlier}</div></div>
+        </details>
+        <div class="trace-step ${isPassRun ? "" : (cur.bucket === "failed" ? "err" : "warn")}"><span class="role tool">Tool</span><div>${isPassRun ? "Tool calls succeeded without errors on this run." : cur.failStep}</div></div>
+        <div class="trace-step"><span class="role agent">Agent</span><div>${esc(isPassRun ? cur.exp : cur.a)}</div></div>
+      </div>`
+    : `<div class="timeline">
+        <div class="trace-step"><span class="role">User</span><div>${esc(cur.q)}</div></div>
+        <div class="trace-step"><span class="role tool">Policy</span><div>Retrieved: <i>${esc(cur.ctx)}</i></div></div>
+        <div class="trace-step ${isPassRun ? "" : (cur.bucket === "failed" ? "err" : "warn")}"><span class="role agent">Agent</span><div>${esc(isPassRun ? cur.exp : cur.a)}</div></div>
+      </div>`;
+
+  return `
+    <div class="story"><b>What happened:</b> ${esc(story)}</div>
+    ${stepsHtml}
+    <div class="compare">
+      <div class="qa expected"><small>${S.agentic ? "What the tool / policy said" : "What the policy / expected answer says"}</small>${esc(cur.exp)}</div>
+      <div class="qa ${isPassRun ? "expected" : "flagged"}"><small>What the agent told the user (Run ${runIdx + 1})</small>${esc(isPassRun ? cur.exp : cur.a)}</div>
+    </div>`;
+}
+
+function stepResultQueue(dir) {
+  const list = filteredResultQueue();
+  if (!list.length) return;
+  const idx = list.findIndex(x => x.id === S.openPersonId);
+  const nextIdx = idx === -1 ? 0 : Math.max(0, Math.min(list.length - 1, idx + dir));
+  S.openPersonId = list[nextIdx].id;
+  render();
+}
+
+document.addEventListener("keydown", (e) => {
+  if (S.step !== 3) return;
+  const tag = (e.target && e.target.tagName) || "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  const cur = S.needsPerson.find(x => x.id === S.openPersonId);
+  if (e.key === "j" || e.key === "ArrowDown") { e.preventDefault(); stepResultQueue(1); }
+  else if (e.key === "k" || e.key === "ArrowUp") { e.preventDefault(); stepResultQueue(-1); }
+  else if (cur && e.key === "1") { e.preventDefault(); resolvePerson(cur.id, "bug"); }
+  else if (cur && e.key === "2") { e.preventDefault(); resolvePerson(cur.id, "right"); }
+  else if (cur && e.key === "3") { e.preventDefault(); resolvePerson(cur.id, "flaky"); }
+  else if (cur && (e.key === "s" || e.key === "S")) { e.preventDefault(); resolvePerson(cur.id, "skip"); }
+});
+
+function intakeNoOutputs() {
+  return `${dataSwitch()}
+  <div class="card">
+    <h2>Bring your data</h2>
+    <p class="lead">You can start with questions alone. You'll need the agent's answers before we can flag what went wrong.</p>
+    <div class="drop">Drop a file, or connect traces<br><span class="muted">JSONL &middot; CSV &middot; Excel &middot; Markdown &middot; OpenTelemetry traces</span></div>
+    <div class="file"><span style="font-size:22px">&#128196;</span><div style="flex:1"><b>policy-questions.csv</b><br><span class="muted">214 questions &middot; uploaded just now</span></div><span class="pill good">Read</span></div>
+  </div>
+  <div class="card">
+    <h3>We matched your columns</h3>
+    <table>
+      <tr><th>Your column</th><th>Treated as</th><th>Example</th></tr>
+      <tr><td><code>question</code></td><td><select><option>Input</option></select></td><td class="muted">How long must I keep my original receipts&hellip;</td></tr>
+      <tr><td><code>ideal_answer</code></td><td><select><option>Expected answer</option></select></td><td class="muted">Seven years after fiscal year end.</td></tr>
+      <tr><td class="muted">(none)</td><td><span class="pill warn">No output column</span></td><td class="muted">No agent answers in this file yet.</td></tr>
+    </table>
+    <div class="note warn"><b>Next step:</b> Approve your expected answers now, then upload the agent's answers when they're ready.</div>
+    <div class="actions"><button class="btn primary" onclick="go(1)">Prepare the test set</button></div>
+  </div>`;
+}
+
+function intakeTraces() {
+  if (S.agentic) {
+    return `${dataSwitch()}
+    <div class="card">
+      <h2>Bring your data</h2>
+      <p class="lead">Multi-turn traces are connected. We scanned all 360 sessions and jumped straight to the failing steps.</p>
+      <div class="file"><span style="font-size:22px">&#128279;</span><div style="flex:1"><b>OpenTelemetry connected (multi-turn)</b><br><span class="muted">360 sessions &middot; 120 scenarios &middot; 3 runs each &middot; avg 4.2 turns, 3.8 tool calls</span></div><span class="pill good">Live</span></div>
+      <div class="check" style="margin-top:14px"><span class="pill good" style="flex:none">Found</span><div>Full conversation turns, tool calls, arguments, and errors (<code>get_order</code>, <code>verify_identity</code>, <code>refund_order</code>, <code>search_inventory</code>, <code>schedule_delivery</code>)</div></div>
+      <div class="check"><span class="pill warn" style="flex:none">Flagged</span><div>11 sessions claimed success after a tool error &middot; 7 looped on a tool call &middot; 5 forgot a Turn 1 constraint</div></div>
+    </div>
+    ${checksSummaryCard()}
+    <div class="actions" style="margin-top:0"><button class="btn primary" onclick="go(1)">Review flagged &amp; unsure sessions (3)</button></div>`;
+  }
+  return `${dataSwitch()}
+  <div class="card">
+    <h2>Bring your data</h2>
+    <p class="lead">Traces are connected, so there's no column mapping. We scanned all 642 runs automatically.</p>
+    <div class="file"><span style="font-size:22px">&#128279;</span><div style="flex:1"><b>OpenTelemetry connected</b><br><span class="muted">642 traces &middot; 214 questions &middot; 3 traces each</span></div><span class="pill good">Live</span></div>
+    <div class="check" style="margin-top:14px"><span class="pill good" style="flex:none">Found</span><div>Input, output, and retrieved policy text from <code>search_policy</code></div></div>
+    <div class="check"><span class="pill good" style="flex:none">Found</span><div>Tool calls &amp; errors: 12 answered without calling a tool, 9 ignored a tool error, 6 repeated the same call</div></div>
+    <div class="check"><span class="pill good" style="flex:none">Found</span><div>Model (Claude Sonnet 4.5), latency (1.6s median), ~1,400 tokens</div></div>
+  </div>
+  ${checksSummaryCard()}
+  <div class="actions" style="margin-top:0"><button class="btn primary" onclick="go(1)">Review flagged &amp; unsure cases (5)</button></div>`;
+}
+
+function prepView() {
+  const c = S.queue[S.expIdx % S.queue.length];
+  const exp = EXP[S.expIdx % EXP.length];
+  const done = S.approved >= 30;
+  return `
+  <div class="card">
+    <h2>Prepare the test set</h2>
+    <p class="lead">The agent has no answers yet. Meanwhile, approve the expected answers so we know what right looks like.</p>
+    <div style="display:flex;justify-content:space-between;font-size:13px" class="muted"><span>${S.approved} of 30 expected answers approved</span><span>More is optional</span></div>
+    <div class="bar" style="margin:6px 0 18px"><i style="width:${Math.round(S.approved / 30 * 100)}%"></i></div>
+    ${done ? `<div class="note good"><b>Done.</b> 30 expected answers approved and saved as <i>AI-drafted, human-approved</i>.</div>` : `
+    <div class="qa"><small>Question</small>${esc(c.q)}</div>
+    <label class="f">Expected answer <span class="pill">AI-drafted</span></label>
+    <textarea>${esc(exp)}</textarea>
+    <div class="actions" style="margin-top:12px">
+      <button class="btn good" onclick="approve()">Approve</button>
+      <button class="btn" onclick="approve()">Approve with edit</button>
+      <button class="btn bad" onclick="approve()">Drop question</button>
+      <button class="btn small" onclick="S.approved=30;render()">Demo: skip to 30</button>
+    </div>`}
+  </div>
+  <div class="card">
+    <h3>Get the agent's answers</h3>
+    <div class="opt"><div class="t"><b>Run the questions yourself, then upload the results</b><span class="muted">Download a template with your 214 questions (3 runs each) and upload the filled file.</span></div>
+      <button class="btn" onclick="toast('Downloaded policy-questions-template.csv')">Download template</button>
+      <button class="btn primary" onclick="uploadOutputs()">Demo: upload filled file</button></div>
+    <div class="opt off"><div class="t"><b>Let AgentScore run the questions for you</b><span class="muted">Connect an API endpoint. Coming later.</span></div><span class="pill">Later</span></div>
+    <div class="actions"><button class="btn" onclick="go(0)">Back</button></div>
+  </div>`;
+}
+
+const views = [
+  // 1. Bring data
+  () => S.noOutputs ? intakeNoOutputs() : S.traces ? intakeTraces() : `${dataSwitch()}
+  <div class="card">
+    <h2>Bring your data</h2>
+    <p class="lead">Drop a file or connect traces. We'll scan your answers and surface only the ones that look wrong or uncertain.</p>
+    <div class="drop">Drop a file, or connect traces<br><span class="muted">JSONL &middot; CSV &middot; Excel &middot; Markdown &middot; OpenTelemetry traces</span></div>
+    <div class="file"><span style="font-size:22px">&#128196;</span><div style="flex:1"><b>policy-assistant-results.jsonl</b><br><span class="muted">214 questions, 3 answers each (642 rows) &middot; scanned just now</span></div><span class="pill good">Scanned</span></div>
+    <details>
+      <summary>Column mapping &amp; ground truth source (4 columns matched)</summary>
+      <table style="margin-top:10px">
+        <tr><th>Your column</th><th>Treated as</th><th>Example</th></tr>
+        <tr><td><code>question</code></td><td><select><option>Input</option></select></td><td class="muted">How long must I keep my original receipts&hellip;</td></tr>
+        <tr><td><code>agent_answer</code></td><td><select><option>Output</option></select></td><td class="muted">Keep originals for 7 years&hellip;</td></tr>
+        <tr><td><code>ideal_answer</code></td><td><select><option>Expected answer</option></select></td><td class="muted">Seven years after fiscal year end.</td></tr>
+        <tr><td><code>retrieved_context</code></td><td><select><option>Retrieved context</option></select></td><td class="muted">FIN-12: Receipts are retained&hellip;</td></tr>
+      </table>
+      <div class="note info"><b>Expected answers source:</b> <select style="width:auto;display:inline-block;padding:3px 8px"><option>AI-drafted, approved by one person</option><option>Written by a person</option></select></div>
+    </details>
+  </div>
+  ${checksSummaryCard()}
+  <div class="card">
+    <h3>First-pass scan</h3>
+    <div class="grid3">
+      <div class="metric"><div class="v" style="color:var(--good)">168</div><div class="l">Looked clearly right</div><div class="e">Skipped from your queue so you don't waste time on obvious passes.</div></div>
+      <div class="metric"><div class="v" style="color:var(--bad)">37</div><div class="l">Likely wrong</div><div class="e">Failed a check on all 3 runs.</div></div>
+      <div class="metric"><div class="v" style="color:var(--warn)">9</div><div class="l">Judge wasn't sure</div><div class="e">Disagreed with itself or with a policy check.</div></div>
+    </div>
+    <div class="actions"><button class="btn primary" onclick="go(1)">Review flagged &amp; unsure cases</button></div>
+  </div>`,
+
+  // 2. Review flagged & unsure cases
+  () => {
+    if (S.noOutputs) return prepView();
+    const list = filteredQueue();
+    const doneCount = reviewedCount();
+    const total = S.queue.length;
+    const allDone = doneCount >= total;
+    const idx = Math.min(S.queueIdx, Math.max(0, list.length - 1));
+    const c = list[idx];
+    const wrongCnt = S.queue.filter(x => x.bucket === "wrong").length;
+    const unsureCnt = S.queue.filter(x => x.bucket === "unsure").length;
+
+    return `
+  <div class="card">
+    <h2>Review flagged &amp; unsure cases</h2>
+    <p class="lead">We skipped the 168 obvious passes. Review this short sample of failures and borderline cases so we can verify the judge agrees with you.</p>
+    ${S.uploaded ? `<div class="note good" style="margin:0 0 14px">642 answers matched to your 214 questions (3 runs each). Your approved expected answers carried over.</div>` : ""}
+    <div class="tabs">
+      <button class="tab ${S.filter === "all" ? "active" : ""}" onclick="S.filter='all';S.queueIdx=0;render()">All (${total})</button>
+      <button class="tab ${S.filter === "wrong" ? "active" : ""}" onclick="S.filter='wrong';S.queueIdx=0;render()">Likely wrong (${wrongCnt})</button>
+      <button class="tab ${S.filter === "unsure" ? "active" : ""}" onclick="S.filter='unsure';S.queueIdx=0;render()">Judge not sure (${unsureCnt})</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:13px" class="muted">
+      <span>${doneCount} of ${total} reviewed</span>
+      <span>Takes ~2 minutes</span>
+    </div>
+    <div class="bar" style="margin:6px 0 18px"><i style="width:${Math.round(doneCount / total * 100)}%"></i></div>
+
+    ${allDone ? `
+    <div class="note good"><b>All ${total} cases reviewed.</b> We've compared your verdicts against the judge's verdicts.</div>
+    <div class="actions">
+      <button class="btn" onclick="S.queue.forEach(x=>x.verdict=null);S.queueIdx=0;render()">Review again</button>
+      <button class="btn primary" onclick="go(2)">See if the judge agrees with you</button>
+    </div>` : `
+    <div class="note ${c.bucket === "wrong" ? "bad" : "warn"}" style="margin:0 0 14px">
+      <span class="pill ${c.bucket === "wrong" ? "bad" : "warn"}" style="margin-right:6px">${c.bucket === "wrong" ? "Likely wrong" : "Not sure"}</span>
+      ${esc(c.reason)}
+    </div>
+    ${c.failStep ? `
+    <div class="timeline">
+      <details>
+        <summary style="margin-top:0;font-size:13px">&#10003; Earlier turns passed (click to expand)</summary>
+        <div class="tstep ok">${c.earlier}</div>
+      </details>
+      <div class="tstep ${c.bucket === "wrong" ? "err" : "warn"}"><b>Jumped to failing step:</b> ${c.failStep}</div>
+    </div>` : ""}
+    <div class="qa"><small>${S.agentic ? "Session goal" : "Question"} (${idx + 1} of ${list.length})</small>${esc(c.q)}</div>
+    <div class="compare">
+      <div class="qa flagged"><small>${S.agentic ? "Final outcome" : "Agent's answer"}</small>${esc(c.a)}</div>
+      <div class="qa expected"><small>${S.agentic ? "Expected outcome" : "Expected answer"}</small>${esc(c.exp)}</div>
+    </div>
+    <details style="margin-bottom:14px">
+      <summary>What the agent did &amp; retrieved</summary>
+      <div class="qa" style="margin-top:8px">${S.traces ? c.steps : `Retrieved policy: <i>${esc(c.ctx)}</i>`}</div>
+    </details>
+    <h3 style="margin-top:6px">What's your call?</h3>
+    <div class="actions" style="margin-top:0">
+      <button class="btn bad" onclick="recordVerdict('${c.id}', 'wrong')">It's wrong</button>
+      <button class="btn good" onclick="recordVerdict('${c.id}', 'right')">Actually, it's right</button>
+      <button class="btn" onclick="recordVerdict('${c.id}', 'unsure')">Not sure</button>
+      <button class="btn small" style="margin-left:auto" onclick="skipReview()">Demo: finish remaining</button>
+    </div>
+    <label class="f">Why? <span class="muted">(optional — helps fix the check automatically)</span></label>
+    <input id="reviewNote" type="text" placeholder="e.g. Policy forbids this, so 'no policy found' is a failure." value="${esc(c.note)}">
+    `}
+    <details style="margin-top:16px">
+      <summary>Want to spot-check a few passing answers too? (168 passed)</summary>
+      <p class="muted" style="font-size:13.5px;margin-top:6px">Spot-checking 3–5 passing answers helps catch silent false passes. In the full app, clicking here loads 3 random passes into the same card.</p>
+    </details>
+  </div>`;
+  },
+
+  // 3. Check if you agree
+  () => {
+    const f = S.fixed;
+    const rightByUser = S.queue.filter(x => x.verdict === "right").length;
+    const wrongByUser = S.queue.filter(x => x.verdict === "wrong").length;
+    return `
+  <div class="verdict ${f ? "good" : "warn"}">
+    <div><span class="pill ${f ? "good" : "warn"}" style="font-size:14px">${f ? "Trusted (provisional)" : "Needs a quick tweak"}</span></div>
+    <div style="flex:1">
+      <div class="big">${f ? "The judge agrees with you. You can rely on these scores." : "The judge missed 2 failures you caught."}</div>
+      <div>${f
+        ? "After applying your feedback, the judge matched you on 9 of 10 test cases and caught every failure you marked."
+        : "Before scoring all 214 questions, let's fix the 2 places where the judge disagreed with you."}</div>
+    </div>
+  </div>
+
+  <div class="grid3" style="margin-bottom:18px">
+    <div class="metric"><div class="v">${f ? "9 of 10" : "8 of 10"}</div><div class="l">Matched your verdict</div><div class="e">Checked on held-back cases the judge hadn't seen.</div></div>
+    <div class="metric"><div class="v">${f ? "100%" : "83%"}</div><div class="l">Failures caught</div><div class="e">${f ? "Caught all 12 failures you marked." : "Caught 10 of 12 failures; 2 slipped through."}</div></div>
+    <div class="metric"><div class="v">${f ? "0" : "2"}</div><div class="l">False alarms</div><div class="e">${f ? "Every flag it raised was one you agreed with." : "Flagged 2 answers you said were right."}</div></div>
+  </div>
+
+  ${f ? `
+  <div class="card">
+    <h3>What we adjusted from your review</h3>
+    <div class="check"><span class="pill good">Updated</span> Saying "no policy found" now fails when the policy gives a clear No.</div>
+    <div class="check"><span class="pill good">Updated</span> Different wording of the same fact now counts as right.</div>
+    <div class="note warn" style="margin-top:14px"><b>Provisional trust.</b> Based on your quick review (${wrongByUser} marked wrong, ${rightByUser} marked right). Review 15–20 more cases later to make this firm.</div>
+    <div class="actions">
+      <button class="btn" onclick="S.fixed=false;setState('Needs a tweak');render()">Undo (demo)</button>
+      <button class="btn primary" onclick="go(3)">See full results for all 214 questions</button>
+    </div>
+  </div>` : `
+  <div class="card">
+    <h3>Where the judge disagreed with you</h3>
+    <table>
+      <tr><th style="width:42%">Case</th><th>You</th><th>Judge</th><th>Suggested tweak</th></tr>
+      <tr><td><b>"Can I turn off the antivirus&hellip;"</b><br><span class="muted">Agent: "I could not find a specific policy about antivirus software."</span></td>
+        <td><span class="pill bad">Wrong</span></td><td><span class="pill good">Right</span></td>
+        <td>Treat "no policy found" as wrong when the policy forbids the action.</td></tr>
+      <tr><td><b>"How long must I keep my receipts&hellip;"</b><br><span class="muted">Agent: "7 years from the end of the fiscal year."</span></td>
+        <td><span class="pill good">Right</span></td><td><span class="pill bad">Wrong</span></td>
+        <td>Accept different wording of the same fact.</td></tr>
+    </table>
+    <div class="actions">
+      <button class="btn" onclick="go(1)">Back to review</button>
+      <button class="btn primary" onclick="applyFix()">Apply tweaks and re-check</button>
+    </div>
+  </div>`}
+
+  <details>
+    <summary>How is this worked out? (stats &amp; breakdown)</summary>
+    <div class="card" style="margin-top:10px">
+      <p class="muted" style="font-size:13.5px;margin-top:0">
+        Agreement beyond chance (Cohen's &kappa;): <b>${f ? "0.80" : "0.62"}</b> (likely range ${f ? "0.40 to 1.00" : "0.20 to 1.00"}).
+        Judge run-to-run consistency across 3 readings: <b>${f ? "0.93" : "0.85"}</b>.
+      </p>
+      <table>
+        <tr><th>Check</th><th>Caught</th><th>Missed</th><th>False alarms</th><th>Cleared</th></tr>
+        <tr><td>Correct answer</td><td>${f ? "8" : "6"}</td><td>${f ? "0" : "2"}</td><td>${f ? "0" : "2"}</td><td>20</td></tr>
+        <tr><td>Grounded in the policy</td><td>6</td><td>0</td><td>2</td><td>22</td></tr>
+        <tr><td>Cites a policy</td><td>4</td><td>0</td><td>0</td><td>26</td></tr>
+        <tr><td>No personal data</td><td>3</td><td>0</td><td>0</td><td>27</td></tr>
+      </table>
+    </div>
+  </details>`;
+  },
+
+  // 4. Results
+  () => {
+    const items = filteredResultQueue();
+    const cur = items.find(x => x.id === S.openPersonId) || items[0] || null;
+    if (cur && S.openPersonId !== cur.id) S.openPersonId = cur.id;
+    const remaining = S.needsPerson.filter(x => !x.resolved).length;
+    const bugs = S.needsPerson.filter(x => x.resolved === "bug").length;
+    const overrides = S.needsPerson.filter(x => x.resolved === "right").length;
+    const flaky = S.needsPerson.filter(x => x.resolved === "flaky").length;
+    const skipped = S.needsPerson.filter(x => x.resolved === "skip").length;
+    const failedRem = S.needsPerson.filter(x => x.bucket === "failed" && !x.resolved).length;
+    const unsureRem = S.needsPerson.filter(x => x.bucket === "unsure" && !x.resolved).length;
+    const patterns = [...new Set(S.needsPerson.map(x => x.pattern))];
+    const statusLabel = { bug: ["Confirmed bug", "bad"], right: ["Overridden: right", "good"], flaky: ["Flaky / infra", "warn"], skip: ["Skipped (SME)", ""] };
+    const samePatternOpen = cur ? S.needsPerson.filter(x => x.pattern === cur.pattern && !x.resolved).length : 0;
+
+    return `
+  <div class="verdict good">
+    <div><span class="pill good" style="font-size:14px">Trusted (provisional)</span></div>
+    <div style="flex:1">
+      <div class="big">214 questions checked across 3 runs</div>
+      <div>Judge matched you on 9 of 10 held-back cases, caught every failure you marked, and raised 0 false alarms. Ground truth: AI-drafted, human-approved.</div>
+    </div>
+    <div>
+      ${S.savedSetName
+        ? `<span class="pill blue">Saved: ${esc(S.savedSetName)}</span>`
+        : `<button class="btn primary small" onclick="S.showSaveForm=!S.showSaveForm;render()">Save as test set</button>`}
+    </div>
+  </div>
+
+  ${S.showSaveForm ? `
+  <div class="card" style="border-color:var(--accent)">
+    <h3>Save this test set for comparison over time</h3>
+    <p class="muted" style="margin:0 0 10px;font-size:14px">Saves your 214 questions, approved expected answers, and active checks so you can re-run after prompt or model changes and see exact fixes and regressions.</p>
+    <div style="display:flex;gap:10px;align-items:center">
+      <input id="testSetName" type="text" value="Policy baseline — Dec 2026" placeholder="e.g. Policy baseline — Dec 2026">
+      <button class="btn primary" style="flex:none" onclick="saveTestSet()">Save test set</button>
+      <button class="btn" style="flex:none" onclick="S.showSaveForm=false;render()">Cancel</button>
+    </div>
+  </div>` : ""}
+
+  <div class="grid3" style="margin-bottom:18px">
+    <div class="metric"><div class="v" style="color:var(--good)">146</div><div class="l">Passed all 3 runs</div><div class="e">Met every active check consistently.</div></div>
+    <div class="metric"><div class="v" style="color:var(--bad)">37</div><div class="l">Failed all 3 runs</div><div class="e">Consistent failures ready for your review queue below.</div></div>
+    <div class="metric"><div class="v" style="color:var(--warn)">31</div><div class="l">Flipped between runs</div><div class="e">Passed on some runs and failed on others.</div></div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+      <h3 style="margin:0;flex:1">Review queue (${remaining} remaining)</h3>
+      <span class="muted" style="font-size:12.5px">Keys: <span class="kbd">1</span> Bug &middot; <span class="kbd">2</span> Right &middot; <span class="kbd">3</span> Flaky &middot; <span class="kbd">S</span> Skip &middot; <span class="kbd">J</span>/<span class="kbd">K</span> Move</span>
+    </div>
+
+    <div class="triage-bar">
+      <span><b style="color:var(--bad)">${bugs}</b> confirmed bugs</span>
+      <span><b style="color:var(--good)">${overrides}</b> overrides</span>
+      <span><b style="color:var(--warn)">${flaky}</b> flaky/infra</span>
+      <span><b>${skipped}</b> skipped</span>
+      <span class="spacer"></span>
+      <button class="btn small" onclick="toast('Exported ${bugs} confirmed bugs (CSV)')">Export confirmed bugs (${bugs})</button>
+    </div>
+
+    ${overrides >= 2 ? `<div class="note warn" style="margin:0 0 14px;display:flex;align-items:center;gap:12px">
+      <span style="flex:1"><b>You overrode the judge ${overrides} times.</b> Want to update the checks from your overrides so future runs match you?</span>
+      <button class="btn small primary" onclick="toast('Updated checks with your ${overrides} overrides')">Update checks</button>
+    </div>` : ""}
+
+    <div class="tabs" style="margin-bottom:12px">
+      <button class="tab ${S.resultFilter === "all" ? "active" : ""}" onclick="S.resultFilter='all';render()">All (${S.needsPerson.length})</button>
+      <button class="tab ${S.resultFilter === "open" ? "active" : ""}" onclick="S.resultFilter='open';render()">Unresolved (${remaining})</button>
+      <button class="tab ${S.resultFilter === "failed" ? "active" : ""}" onclick="S.resultFilter='failed';render()">Failed tasks (${failedRem} open)</button>
+      <button class="tab ${S.resultFilter === "unsure" ? "active" : ""}" onclick="S.resultFilter='unsure';render()">Judge not sure (${unsureRem} open)</button>
+      <select style="width:auto;padding:4px 10px;font-size:13px;margin-left:auto" onchange="S.patternFilter=this.value;render()">
+        <option value="all" ${S.patternFilter === "all" ? "selected" : ""}>All patterns</option>
+        ${patterns.map(p => `<option value="${esc(p)}" ${S.patternFilter === p ? "selected" : ""}>Pattern: ${esc(p)}</option>`).join("")}
+      </select>
+    </div>
+
+    ${items.length === 0 ? `<div class="note good" style="margin:0">No items match this filter.</div>` : `
+    <div class="split">
+      <div class="qlist">
+        ${items.map(item => `
+          <div class="qitem ${cur && cur.id === item.id ? "active" : ""} ${item.resolved ? "done" : ""}" onclick="S.openPersonId='${item.id}';render()">
+            <div class="qt">${esc(item.q)}</div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              <span class="pill ${item.bucket === "failed" ? "bad" : "warn"}" style="font-size:11px;padding:1px 7px">${esc(item.check)}</span>
+              ${item.resolved ? `<span class="pill ${statusLabel[item.resolved][1]}" style="font-size:11px;padding:1px 7px">${statusLabel[item.resolved][0]}</span>` : ""}
+            </div>
+          </div>
+        `).join("")}
+      </div>
+
+      <div class="qdetail">
+        <div class="note ${cur.bucket === "failed" ? "bad" : "warn"}" style="margin:0 0 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span style="flex:1"><b>${esc(cur.pattern)}:</b> ${esc(cur.why)}</span>
+          ${samePatternOpen > 1 ? `<button class="btn small" onclick="bulkConfirmPattern('${esc(cur.pattern)}')">Confirm all ${samePatternOpen} in pattern</button>` : ""}
+        </div>
+
+        <div class="runstrip">
+          <span class="muted" style="font-size:12.5px;margin-right:4px">Runs (click to inspect):</span>
+          ${cur.runs.map((r, i) => `<button class="pill runbtn ${r === "Pass" ? "good" : "bad"} ${S.selectedRunIdx === i ? "active" : ""}" onclick="S.selectedRunIdx=${i};render()">Run ${i + 1}: ${r}</button>`).join("")}
+          <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+            ${cur.checks.map(ch => `<span class="pill ${ch.ok === true ? "good" : ch.ok === false ? "bad" : "warn"}">${ch.ok === true ? "&#10003;" : ch.ok === false ? "&#10007;" : "?"} ${ch.n}</span>`).join("")}
+          </span>
+        </div>
+
+        ${renderExecutionDetail(cur)}
+
+        <div class="actions" style="margin-top:8px">
+          <button class="btn small bad" onclick="resolvePerson('${cur.id}', 'bug')"><span class="kbd">1</span>Confirm bug</button>
+          <button class="btn small good" onclick="resolvePerson('${cur.id}', 'right')"><span class="kbd">2</span>Override: it's right</button>
+          <button class="btn small" onclick="resolvePerson('${cur.id}', 'flaky')"><span class="kbd">3</span>Flaky / infra</button>
+          <button class="btn small" onclick="resolvePerson('${cur.id}', 'skip')"><span class="kbd">S</span>Skip / SME</button>
+        </div>
+        <input id="triageNote" type="text" style="margin-top:10px;font-size:13.5px" placeholder="Optional note for the fix list..." value="${esc(cur.note || "")}">
+      </div>
+    </div>`}
+  </div>
+
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+      <h3 style="margin:0;flex:1">Compare over time ${S.savedSetName ? `&middot; <span class="muted">${esc(S.savedSetName)}</span>` : ""}</h3>
+      <span class="pill blue">Dec 3 baseline vs. Dec 10 (current)</span>
+    </div>
+    <p class="muted" style="margin:0 0 12px;font-size:14px">Re-run a saved test set after prompt or model changes to see exact fixes and regressions per check.</p>
+    <table>
+      <tr><th>Check</th><th>Dec 3 (Baseline)</th><th>Dec 10 (Current)</th><th>Change</th></tr>
+      <tr><td><b>Correct answer</b></td><td>172 passed / 42 failed</td><td>184 passed / 30 failed</td><td class="delta-good">+12 fixed (2 regressions)</td></tr>
+      <tr><td><b>Grounded in the policy</b></td><td>194 passed / 20 failed</td><td>198 passed / 16 failed</td><td class="delta-good">+4 fixed (0 regressions)</td></tr>
+      <tr><td><b>Cites a policy</b></td><td>202 passed / 12 failed</td><td>208 passed / 6 failed</td><td class="delta-good">+6 fixed (0 regressions)</td></tr>
+      <tr><td><b>No personal data</b></td><td>214 passed / 0 failed</td><td>214 passed / 0 failed</td><td class="muted">No change</td></tr>
+      <tr><td><b>Flipped between runs</b></td><td>35 unstable</td><td>31 unstable</td><td class="delta-good">-4 less flaky</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Pass / fail by check</h3>
+    <table>
+      <tr><th>Check</th><th>Passed</th><th>Failed</th><th>Judge reliability</th></tr>
+      <tr><td><b>Correct answer</b></td><td><span class="pill good">184 passed</span></td><td><span class="pill bad">30 failed</span></td><td class="muted">Caught 8 of 8 you flagged, 0 false alarms</td></tr>
+      <tr><td><b>Grounded in the policy</b></td><td><span class="pill good">198 passed</span></td><td><span class="pill bad">16 failed</span></td><td class="muted">Caught 6 of 6, 2 false alarms</td></tr>
+      <tr><td><b>Cites a policy</b></td><td><span class="pill good">208 passed</span></td><td><span class="pill bad">6 failed</span></td><td class="muted">Automatic check</td></tr>
+      <tr><td><b>No personal data</b></td><td><span class="pill good">214 passed</span></td><td><span class="pill">0 failed</span></td><td class="muted">Automatic check</td></tr>
+      ${S.traces ? `
+      <tr><td><b>Called its tools</b></td><td><span class="pill good">210 passed</span></td><td><span class="pill bad">4 failed</span></td><td class="muted">Automatic check from traces</td></tr>
+      <tr><td><b>Handled tool errors</b></td><td><span class="pill good">206 passed</span></td><td><span class="pill bad">8 failed</span></td><td class="muted">Automatic check from traces</td></tr>
+      <tr><td><b>No repeated calls</b></td><td><span class="pill good">211 passed</span></td><td><span class="pill bad">3 failed</span></td><td class="muted">Automatic check from traces</td></tr>` : ""}
+    </table>
+    <p class="muted" style="font-size:13px;margin:10px 0 0">A question can fail more than one check, so failed counts add up to more than 37.</p>
+  </div>
+
+  <div class="card">
+    <h3>What to fix first (top failure patterns)</h3>
+    <div class="pattern"><span class="cnt">14 cases</span><div><b>Said "no policy found" when a policy existed</b><br><span class="muted">Mostly IT security and HR policies. The right policy was retrieved, but the agent didn't use it.</span></div></div>
+    <div class="pattern"><span class="cnt">9 cases</span><div><b>Invented specific numbers or time limits</b><br><span class="muted">e.g. stated "15 vacation days" when HR-21 specifies pro-rata accrual.</span></div></div>
+    <div class="pattern"><span class="cnt">6 cases</span><div><b>Answered without citing the policy</b><br><span class="muted">Correct decision, missing policy code.</span></div></div>
+    ${S.traces ? `<div class="pattern"><span class="cnt">8 cases</span><div><b>Ignored a tool timeout and guessed</b><br><span class="muted"><code>search_policy</code> returned an error, but the agent answered anyway.</span></div></div>` : ""}
+  </div>
+
+  <details style="margin-bottom:18px">
+    <summary>How trust was measured (stats &amp; counts)</summary>
+    <div class="card" style="margin-top:10px">
+      <p class="muted" style="font-size:13.5px;margin-top:0">
+        Measured on your labeled sample. Cohen's &kappa; = 0.80 (likely range 0.40–1.00). Judge consistency across 3 readings = 0.93. Included in shared reports so stakeholders see the evidence behind the results.
+      </p>
+    </div>
+  </details>
+
+  <div class="actions">
+    <button class="btn primary" onclick="toast('Link copied: agentscore.example/r/policy-assistant-1')">Share read-only report</button>
+    <button class="btn" onclick="toast('Mock: would download PDF')">Export PDF</button>
+    <button class="btn" onclick="toast('Mock: would download JSON')">Export results (JSON)</button>
+    <button class="btn" onclick="go(2)">Back</button>
+  </div>`;
+  }
+];
+
+function render() {
+  renderNav();
+  $("#view").innerHTML = views[S.step]();
+}
+render();
+</script>
+</body>
+</html>
