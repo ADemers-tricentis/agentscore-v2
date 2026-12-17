@@ -36,7 +36,7 @@ Catalin, the ATA test engineer, is spending 3 - 4 hours per day checking the res
 - **Time to a calibrated rubric:** End-to-end time from first data ingest to a *Trusted* or *Caution* verdict (**target: < 2 hours**).
 - **Labeling burden:** Actual time Catalin spends labeling the ground-truth set (minimum 30 cases, with at least ~10 real failures if available so recall is meaningful).
 
-*(Note: The κ, recall, and precision thresholds above are working assumptions from* `product/v2-prd.md` *and should be refined using this pilot's data.)*
+*(Note: The κ, recall, and precision thresholds above are working assumptions from* `product/agentscore-prd.md` *and should be refined using this pilot's data.)*
 
 ## Scope & non-goals
 

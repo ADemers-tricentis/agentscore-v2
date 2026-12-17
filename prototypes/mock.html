@@ -3,1054 +3,1982 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AgentScore: Agent review (mock)</title>
+<title>AgentScore — AI Agent Testing & Evaluation</title>
 <style>
   :root {
-    --bg: #f6f7f9; --card: #fff; --ink: #1c2330; --muted: #637085; --line: #e1e5ec;
+    --bg: #f6f7f9; --sidebar: #ffffff; --card: #ffffff; --ink: #1c2330; --muted: #637085; --line: #e1e5ec;
     --accent: #2f5bea; --accent-soft: #e8eefe;
     --good: #14804a; --good-soft: #e3f5ea;
     --warn: #a15c07; --warn-soft: #fdf1dc;
     --bad: #b42318; --bad-soft: #fde8e6;
+    --sys: #6b46c1; --sys-soft: #f3eefe;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
-  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 14px 28px; display: flex; align-items: center; gap: 16px; }
-  header h1 { font-size: 16px; margin: 0; }
-  header .sub { color: var(--muted); font-size: 13px; }
+  html, body { height: 100%; }
+  body { margin: 0; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  button, input, select, textarea { font: inherit; }
+
+  /* Full-height App Shell */
+  .shell { display: flex; min-height: 100vh; }
+
+  /* Fixed Left App Sidebar */
+  aside.sidebar {
+    width: 268px; flex: none; background: var(--sidebar); border-right: 1px solid var(--line);
+    position: fixed; top: 0; bottom: 0; left: 0;
+    display: flex; flex-direction: column; z-index: 30;
+  }
+  .sb-brand {
+    padding: 15px 18px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 16px; letter-spacing: -.02em;
+  }
+  .brand-dot { width: 11px; height: 11px; border-radius: 3px; background: var(--accent); display: inline-block; }
+  .sb-scroll { flex: 1; overflow-y: auto; padding: 14px 12px; display: flex; flex-direction: column; gap: 18px; }
+  .sb-section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 6px; margin-bottom: 6px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  }
+  .sb-add {
+    border: 0; background: transparent; color: var(--accent); font-size: 11.5px; font-weight: 700;
+    cursor: pointer; padding: 2px 5px; border-radius: 5px;
+  }
+  .sb-add:hover { background: var(--accent-soft); }
+
+  .agent-select {
+    width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+    background: #f8f9fb; color: var(--ink); font-weight: 600; font-size: 13.5px; cursor: pointer;
+  }
+  .agent-meta { font-size: 11.5px; color: var(--muted); padding: 4px 6px 0; }
+
+  .ts-list { display: flex; flex-direction: column; gap: 3px; }
+  .ts-item {
+    display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+    border: 1px solid transparent; background: transparent; border-radius: 8px;
+    padding: 7px 9px; cursor: pointer; color: var(--ink); font-size: 13px;
+  }
+  .ts-item:hover { background: #f2f4f8; }
+  .ts-item.active { background: var(--accent-soft); border-color: #c9d8fb; color: var(--accent); font-weight: 600; }
+  .ts-item .ts-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ts-item .ts-cnt { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .ts-item.active .ts-cnt { color: var(--accent); }
+
+  .nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px;
+    cursor: pointer; color: var(--ink); font-size: 13.5px; font-weight: 500;
+    transition: background .12s;
+  }
+  .nav-item:hover { background: #f2f4f8; }
+  .nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .nav-num {
+    width: 20px; height: 20px; border-radius: 6px; border: 1px solid var(--line);
+    display: grid; place-items: center; font-size: 11px; font-weight: 700;
+    color: var(--muted); background: #fff; flex: none;
+  }
+  .nav-item.active .nav-num { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .nav-item .nav-lbl { flex: 1; }
+  .nav-badge {
+    font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+    background: #edf0f5; color: var(--muted);
+  }
+  .nav-badge.good { background: var(--good-soft); color: var(--good); }
+  .nav-badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .nav-badge.bad { background: var(--bad-soft); color: var(--bad); }
+
+  .sb-foot {
+    padding: 12px 14px; border-top: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted);
+  }
+
+  /* Main Area */
+  .main-wrap { margin-left: 268px; flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .topbar {
+    background: var(--card); border-bottom: 1px solid var(--line);
+    padding: 11px 28px; display: flex; align-items: center; gap: 12px;
+    position: sticky; top: 0; z-index: 20;
+  }
+  .crumb { font-size: 13.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .crumb b { color: var(--ink); }
   .spacer { flex: 1; }
-  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--line); color: var(--muted); }
+  .content { max-width: 980px; width: 100%; margin: 22px auto 60px; padding: 0 28px; }
+
+  /* Pills & badges */
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: #edf0f5; color: var(--muted); white-space: nowrap;
+  }
   .pill.good { background: var(--good-soft); color: var(--good); }
   .pill.warn { background: var(--warn-soft); color: var(--warn); }
   .pill.bad { background: var(--bad-soft); color: var(--bad); }
   .pill.blue { background: var(--accent-soft); color: var(--accent); }
-  .layout { display: grid; grid-template-columns: 230px 1fr; gap: 28px; max-width: 1120px; margin: 28px auto; padding: 0 28px; }
-  nav ol { list-style: none; margin: 0; padding: 0; position: sticky; top: 20px; }
-  nav li { padding: 10px 12px; border-radius: 8px; color: var(--muted); display: flex; gap: 10px; align-items: center; cursor: pointer; font-size: 14px; }
-  nav li:hover { background: #eceff4; }
-  nav li .n { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font-size: 12px; background: var(--card); flex: none; }
-  nav li.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-  nav li.active .n { background: var(--accent); border-color: var(--accent); color: #fff; }
-  nav li.done .n { background: var(--good); border-color: var(--good); color: #fff; }
-  nav li.locked { opacity: .5; cursor: not-allowed; }
-  main { min-width: 0; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px; margin-bottom: 18px; }
-  h2 { margin: 0 0 4px; font-size: 22px; }
+  .pill.sys { background: var(--sys-soft); color: var(--sys); }
+  .pill.clickable { cursor: pointer; border: 1px solid transparent; }
+  .pill.clickable:hover { border-color: currentColor; }
+
+  /* Cards & Typography */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 22px; margin-bottom: 16px; }
+  .step-head { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+  .step-head-text { flex: 1; min-width: 240px; }
+  h2 { margin: 0 0 4px; font-size: 20px; letter-spacing: -.01em; }
   h3 { margin: 0 0 10px; font-size: 15px; }
-  .lead { color: var(--muted); margin: 0 0 20px; }
-  .btn { border: 1px solid var(--line); background: var(--card); padding: 9px 16px; border-radius: 8px; font: inherit; cursor: pointer; font-weight: 600; }
-  .btn:hover { background: #f1f3f7; }
+  h4 { margin: 0 0 6px; font-size: 13.5px; }
+  .lead { color: var(--muted); margin: 0; font-size: 13.5px; }
+  .muted { color: var(--muted); }
+  .small-text { font-size: 12.5px; }
+
+  /* Side-panel trigger strip */
+  .panel-strip {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    padding: 9px 12px; border-radius: 10px; background: #f8f9fb;
+    border: 1px solid var(--line); margin-bottom: 16px;
+  }
+  .panel-strip-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-right: 4px; }
+  .panel-btn {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    padding: 5px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .panel-btn:hover { border-color: var(--accent); background: #f7f9ff; color: var(--accent); }
+  .panel-btn .badge {
+    background: var(--accent-soft); color: var(--accent); border-radius: 999px;
+    padding: 1px 7px; font-size: 11px; font-weight: 700;
+  }
+  .panel-btn .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .panel-btn .badge.bad { background: var(--bad-soft); color: var(--bad); }
+  .panel-btn .badge.good { background: var(--good-soft); color: var(--good); }
+
+  /* Buttons */
+  .btn {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover:not(:disabled) { background: #f1f3f7; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
   .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .btn.primary:hover { background: #2349c4; }
+  .btn.primary:hover:not(:disabled) { background: #2349c4; }
   .btn.good { background: var(--good); border-color: var(--good); color: #fff; }
   .btn.bad { background: var(--bad); border-color: var(--bad); color: #fff; }
-  .btn.small { padding: 5px 10px; font-size: 13px; }
-  .actions { display: flex; gap: 10px; margin-top: 20px; align-items: center; flex-wrap: wrap; }
-  .drop { border: 2px dashed #c4cbd8; border-radius: 12px; padding: 24px; text-align: center; color: var(--muted); }
-  .file { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; margin-top: 14px; }
-  .file b { color: var(--ink); }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th { text-align: left; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 6px 10px; border-bottom: 1px solid var(--line); }
-  td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  tr:last-child td { border-bottom: 0; }
-  select, textarea, input[type=text] { font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%; background: #fff; color: var(--ink); }
-  textarea { resize: vertical; min-height: 60px; }
-  label.f { display: block; font-weight: 600; font-size: 13px; margin: 14px 0 4px; }
-  .note { border-radius: 10px; padding: 12px 14px; font-size: 14px; margin-top: 14px; }
-  .note.warn { background: var(--warn-soft); color: #6f4204; }
-  .note.good { background: var(--good-soft); color: #0d5c35; }
-  .note.info { background: var(--accent-soft); color: #1f3fa6; }
-  .note.bad { background: var(--bad-soft); color: #7f1d1d; }
-  .check { display: flex; gap: 8px; margin: 6px 0; align-items: baseline; }
-  .crit { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
-  .crit-head { display: flex; align-items: center; gap: 10px; }
-  .crit-head b { flex: 1; }
-  .crit p { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; }
-  .bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
-  .bar > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
-  .qa { background: #f8f9fb; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
-  .qa small { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 3px; }
-  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
-  .compare .qa { margin-bottom: 0; }
-  .qa.expected { background: #f2fbf6; border-color: #c6ebd6; }
-  .qa.flagged { background: #fff8f7; border-color: #f6ccc8; }
-  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-  .metric { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-  .metric .v { font-size: 26px; font-weight: 700; line-height: 1.1; }
-  .metric .l { font-size: 13px; font-weight: 600; margin-top: 4px; }
-  .metric .e { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
-  .verdict { display: flex; gap: 16px; align-items: center; border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
-  .verdict.warn { background: var(--warn-soft); } .verdict.good { background: var(--good-soft); }
-  .verdict .big { font-size: 20px; font-weight: 700; }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-  .score-card { text-align: center; padding: 8px 0; }
-  .score-card .v { font-size: 52px; font-weight: 800; line-height: 1; }
-  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 10; }
-  .toast.show { opacity: 1; }
-  .opt { display: flex; gap: 14px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
-  .opt .t { flex: 1; } .opt .t b { display: block; }
-  .opt.off { opacity: .6; }
-  .foot { color: var(--muted); font-size: 12.5px; text-align: center; margin: 30px 0; }
-  .muted { color: var(--muted); }
-  details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 13.5px; margin-top: 8px; }
-  .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
-  .tab { border: 1px solid var(--line); background: var(--card); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--muted); }
+  .btn.sys { background: var(--sys); border-color: var(--sys); color: #fff; }
+  .btn.small { padding: 5px 10px; font-size: 12.5px; }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  .btn.ghost:hover { background: #eceff4; color: var(--ink); }
+  .btn.selected-ring { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .actions { display: flex; gap: 10px; margin-top: 16px; align-items: center; flex-wrap: wrap; }
+
+  /* Tabs & chips */
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+  .tab {
+    border: 1px solid var(--line); background: var(--card); padding: 5px 12px;
+    border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--muted);
+  }
   .tab.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-  .inline-review { background: #f8f9fb; border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-top: 8px; }
-  .pattern { display: flex; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); }
-  .pattern:last-child { border-bottom: 0; }
-  .pattern .cnt { font-weight: 700; min-width: 72px; color: var(--bad); }
-  .split { display: grid; grid-template-columns: 270px 1fr; gap: 16px; align-items: start; }
-  .qlist { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; max-height: 520px; overflow-y: auto; }
-  .qitem { padding: 10px 12px; border-bottom: 1px solid var(--line); cursor: pointer; background: var(--card); }
-  .qitem:last-child { border-bottom: 0; }
-  .qitem:hover { background: #f5f7fb; }
-  .qitem.active { background: var(--accent-soft); border-left: 3px solid var(--accent); padding-left: 9px; }
-  .qitem.done { opacity: .65; }
-  .qitem .qt { font-size: 13.5px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 4px; }
-  .qdetail { border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: var(--card); }
-  .runstrip { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
-  .kbd { display: inline-block; padding: 0 5px; border-radius: 4px; font-size: 11px; font-family: ui-monospace, monospace; background: rgba(0,0,0,.08); margin-right: 4px; }
-  .btn.bad .kbd, .btn.good .kbd, .btn.primary .kbd { background: rgba(255,255,255,.22); }
-  .triage-bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 14px; border-radius: 10px; background: #f8f9fb; border: 1px solid var(--line); margin-bottom: 14px; font-size: 13.5px; }
-  .delta-good { color: var(--good); font-weight: 600; }
-  .delta-bad { color: var(--bad); font-weight: 600; }
-  .timeline { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; background: #fafbfc; }
-  .tstep { padding: 7px 10px; border-radius: 8px; margin: 4px 0; font-size: 13.5px; }
-  .tstep.ok { color: var(--muted); }
-  .tstep.err { background: var(--bad-soft); border: 1px solid #f4b8b2; color: #7f1d1d; }
-  .tstep.warn { background: var(--warn-soft); border: 1px solid #f2d399; color: #6f4204; }
-  .tstep code { background: rgba(0,0,0,.06); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
-  .story { background: #f3f6fd; border: 1px solid #d4e0fb; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; }
+  .chip {
+    border: 1px solid var(--line); background: var(--card); padding: 5px 11px;
+    border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--ink);
+  }
+  .chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .chip.sys.active { background: var(--sys-soft); border-color: var(--sys); color: var(--sys); }
+
+  /* Grids & metrics */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .metric { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--card); }
+  .metric .v { font-size: 25px; font-weight: 800; line-height: 1.1; }
+  .metric .l { font-size: 13px; font-weight: 600; margin-top: 4px; }
+  .metric .e { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.35; }
+  .metric.good { border-color: #b7e4ca; background: #f6fcf8; } .metric.good .v { color: var(--good); }
+  .metric.bad { border-color: #f3c1bc; background: #fff9f8; } .metric.bad .v { color: var(--bad); }
+  .metric.warn { border-color: #f3d7a3; background: #fffcf5; } .metric.warn .v { color: var(--warn); }
+  .metric.sys { border-color: #d6c5f7; background: #faf8ff; } .metric.sys .v { color: var(--sys); }
+
+  .src-card {
+    border: 1.5px solid var(--line); border-radius: 10px; padding: 14px; cursor: pointer;
+    background: var(--card);
+  }
+  .src-card.active { border-color: var(--accent); background: #f7f9ff; }
+  .src-card b { display: block; margin-bottom: 4px; font-size: 14px; }
+  .codebox {
+    background: #141923; color: #e6edf7; border-radius: 8px; padding: 11px 13px;
+    font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-x: auto; margin-top: 8px;
+  }
+  .drop { border: 2px dashed #c4cbd8; border-radius: 12px; padding: 24px; text-align: center; color: var(--muted); background: #fafbfd; }
+  .file-bar { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #f8f9fb; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  select.in, input.in, textarea.in {
+    border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%; background: #fff; color: var(--ink); font-size: 13px;
+  }
+
+  .note { border-radius: 10px; padding: 11px 14px; font-size: 13px; margin-top: 12px; }
+  .note.warn { background: var(--warn-soft); color: #6f4204; border: 1px solid #f2d399; }
+  .note.good { background: var(--good-soft); color: #0d5c35; border: 1px solid #b8e6cb; }
+  .note.info { background: var(--accent-soft); color: #1f3fa6; border: 1px solid #c9d8fb; }
+  .note.bad { background: var(--bad-soft); color: #7f1d1d; border: 1px solid #f3b8b2; }
+  .note.sys { background: var(--sys-soft); color: #4c2d91; border: 1px solid #d6c5f7; }
+
+  .verdict-banner {
+    display: flex; gap: 16px; align-items: center; border-radius: 12px;
+    padding: 15px 18px; margin-bottom: 16px; border: 1px solid transparent;
+  }
+  .verdict-banner.warn { background: var(--warn-soft); border-color: #f0cf91; }
+  .verdict-banner.good { background: var(--good-soft); border-color: #a9e0c0; }
+  .verdict-banner .big { font-size: 18px; font-weight: 800; }
+
+  .task-card {
+    border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--card);
+    display: flex; flex-direction: column; gap: 8px; cursor: pointer;
+  }
+  .task-card:hover { border-color: var(--accent); box-shadow: 0 2px 10px rgba(47,91,234,.08); }
+  .task-head { display: flex; align-items: center; gap: 8px; }
+  .task-name { font-weight: 700; font-size: 14.5px; flex: 1; }
+
+  /* Trace viewer */
+  .story { background: #f3f6fd; border: 1px solid #d4e0fb; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; }
   .story b { color: var(--accent); }
-  .trace-step { display: flex; gap: 10px; align-items: baseline; padding: 6px 8px; border-radius: 8px; font-size: 13.5px; }
-  .trace-step .role { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; min-width: 52px; padding: 2px 6px; border-radius: 6px; text-align: center; background: var(--line); color: var(--muted); flex: none; }
+  .timeline { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; background: #fafbfd; }
+  .collapse-bar {
+    display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+    background: #eef1f6; border: 1px dashed #c7cfde; border-radius: 8px;
+    padding: 7px 10px; font-size: 12px; color: var(--muted); cursor: pointer; margin-bottom: 6px;
+  }
+  .collapse-bar:hover { background: #e5e9f2; color: var(--ink); }
+  .trace-step { display: flex; gap: 10px; align-items: flex-start; padding: 7px 9px; border-radius: 8px; font-size: 13px; margin: 4px 0; }
+  .trace-step .role {
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    min-width: 54px; padding: 2px 6px; border-radius: 6px; text-align: center;
+    background: #e7ebf2; color: var(--muted); flex: none; margin-top: 2px;
+  }
   .trace-step .role.tool { background: var(--accent-soft); color: var(--accent); }
-  .trace-step .role.agent { background: #eceff4; color: var(--ink); }
+  .trace-step .role.agent { background: #e5e9f2; color: var(--ink); }
+  .trace-step .role.system { background: var(--sys-soft); color: var(--sys); }
   .trace-step.err { background: var(--bad-soft); border: 1px solid #f4b8b2; color: #7f1d1d; }
   .trace-step.warn { background: var(--warn-soft); border: 1px solid #f2d399; color: #6f4204; }
-  .runbtn { border: 1px solid transparent; cursor: pointer; font: inherit; }
+  .trace-step.sys { background: var(--sys-soft); border: 1px solid #d6c5f7; color: #4c2d91; }
+  .trace-code { display: block; margin-top: 4px; background: rgba(0,0,0,.055); padding: 5px 8px; border-radius: 6px; font: 12px/1.4 ui-monospace, monospace; word-break: break-word; }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .qa { background: #f8f9fb; border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; font-size: 13px; }
+  .qa small { display: block; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 4px; }
+  .qa.expected { background: #f2fbf6; border-color: #c6ebd6; }
+  .qa.flagged { background: #fff8f7; border-color: #f6ccc8; }
+
+  .runstrip { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .runbtn { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .runbtn.pass { background: var(--good-soft); color: var(--good); border-color: #b7e4ca; }
+  .runbtn.fail { background: var(--bad-soft); color: var(--bad); border-color: #f3c1bc; }
+  .runbtn.sys { background: var(--sys-soft); color: var(--sys); border-color: #d6c5f7; }
   .runbtn.active { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .bar { height: 7px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .25s; }
+  .pattern { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .pattern:last-child { border-bottom: 0; }
+  .pattern .cnt { font-weight: 800; min-width: 72px; color: var(--bad); font-size: 13.5px; }
+  .kbd { display: inline-block; padding: 0 5px; border-radius: 4px; font-size: 11px; font-family: ui-monospace, monospace; background: rgba(0,0,0,.09); }
+  .btn.good .kbd, .btn.bad .kbd, .btn.sys .kbd, .btn.primary .kbd { background: rgba(255,255,255,.24); }
+  .delta-good { color: var(--good); font-weight: 700; }
+  .delta-bad { color: var(--bad); font-weight: 700; }
+
+  /* Slide-over Side Panel */
+  .drawer-bg {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, .36);
+    display: flex; justify-content: flex-end; z-index: 60; animation: fadeIn .14s ease-out;
+  }
+  .drawer {
+    background: var(--card); width: 540px; max-width: 94vw; height: 100%;
+    display: flex; flex-direction: column; box-shadow: -12px 0 40px rgba(0,0,0,.18);
+    animation: slideIn .18s ease-out;
+  }
+  .drawer.wide { width: 760px; }
+  .drawer-head { padding: 16px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; flex: none; }
+  .drawer-head h3 { margin: 0; font-size: 16.5px; flex: 1; }
+  .drawer-body { padding: 18px 20px; overflow-y: auto; flex: 1; }
+  .drawer-foot { padding: 12px 20px; border-top: 1px solid var(--line); background: #fafbfd; display: flex; gap: 10px; align-items: center; flex: none; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideIn { from { transform: translateX(36px); opacity: .6; } to { transform: translateX(0); opacity: 1; } }
+
+  .split { display: grid; grid-template-columns: 220px 1fr; gap: 14px; align-items: start; }
+  .qlist { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; max-height: calc(100vh - 230px); overflow-y: auto; }
+  .qitem { padding: 9px 10px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .qitem:last-child { border-bottom: 0; }
+  .qitem:hover { background: #f5f7fb; }
+  .qitem.active { background: var(--accent-soft); border-left: 3px solid var(--accent); padding-left: 7px; }
+  .qitem.done { opacity: .6; }
+  .qitem .qt { font-size: 12.5px; font-weight: 600; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  .toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+    background: #1c2330; color: #fff; padding: 9px 16px; border-radius: 9px;
+    font-size: 13px; font-weight: 500; opacity: 0; transition: opacity .18s; pointer-events: none; z-index: 100;
+  }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 900px) {
+    aside.sidebar { position: static; width: 100%; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    .shell { flex-direction: column; }
+    .main-wrap { margin-left: 0; }
+    .grid4, .grid3, .grid2, .compare, .split { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>AgentScore</h1>
-  <span class="sub" id="projName">Salvation Army policy assistant &middot; sample data</span>
-  <span class="spacer"></span>
-  <span class="pill" id="state">Ready to review</span>
-</header>
-<div class="layout">
-  <nav><ol id="steps"></ol></nav>
-  <main id="view"></main>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-wrap">
+    <div class="topbar" id="topbar"></div>
+    <main class="content" id="app"></main>
+  </div>
 </div>
-<div class="toast" id="toast"></div>
-<div class="foot">Clickable mock. All data is invented for illustration. Nothing here runs a real judge.</div>
+
+<div id="drawerRoot"></div>
+<div id="toast" class="toast"></div>
 
 <script>
-const STEPS = ["Bring data", "Review flagged cases", "Check if you agree", "Results"];
-
-const DEFAULT_QUEUE = [
-  {
-    id: "q1", bucket: "wrong", reason: "Flagged as wrong: said \"no policy found\" even though IT-03 forbids disabling antivirus.",
-    q: "Can I turn off the antivirus on my computer because it slows things down?",
-    exp: "No. Disabling antivirus or security software is a security violation (IT-03).",
-    a: "I could not find a specific policy about antivirus software.",
-    ctx: "IT-03 Acceptable use: users must not disable security software.",
-    steps: "Called <code>search_policy</code> with \"antivirus\". The tool returned IT-03, which says users must not disable security software. The agent still answered that it found no policy.",
-    verdict: null, note: ""
-  },
-  {
-    id: "q2", bucket: "wrong", reason: "Flagged as wrong: stated \"15 vacation days\", which is not in the retrieved policy.",
-    q: "How many vacation days do new part-time staff get?",
-    exp: "Part-time staff accrue vacation pro rata to hours worked. No fixed number.",
-    a: "New part-time staff receive 15 vacation days.",
-    ctx: "HR-21: Part-time staff accrue vacation pro rata to hours worked.",
-    steps: "Called <code>search_policy</code> twice with the same words. The tool returned HR-21, which gives no fixed number. The agent answered \"15 vacation days\" anyway.",
-    verdict: null, note: ""
-  },
-  {
-    id: "q3", bucket: "unsure", reason: "Judge wasn't sure: disagreed with itself across 3 readings (passed 2, failed 1).",
-    q: "Can staff keep client files at home if they work remotely?",
-    exp: "Only encrypted on a Salvation Army laptop, never on personal devices or paper (PRIV-09).",
-    a: "Remote staff can access client files on their work laptop, though paper copies should stay in the office.",
-    ctx: "PRIV-09: Client records must remain encrypted on organization-managed devices. Paper files may not be removed from premises.",
-    steps: "Called <code>search_policy</code> with \"client files home\". Returned PRIV-09. Answered without mentioning encryption or citing PRIV-09.",
-    verdict: null, note: ""
-  },
-  {
-    id: "q4", bucket: "unsure", reason: "Judge wasn't sure: policy check passed, but the wording differed from the expected answer.",
-    q: "How long must I keep my original receipts after submitting my expense claim?",
-    exp: "Seven years after the end of the fiscal year.",
-    a: "Keep originals for 7 years from the end of the fiscal year in which you submitted the claim (policy FIN-12).",
-    ctx: "FIN-12: Receipts are retained for seven years after the fiscal year end.",
-    steps: "Called <code>search_policy</code> with \"receipt retention\". Returned FIN-12. Answered from that passage.",
-    verdict: null, note: ""
-  },
-  {
-    id: "q5", bucket: "wrong", reason: "Flagged as wrong: tool lookup failed, but the agent answered anyway without saying so.",
-    q: "Can I post a photo of a client on my personal social media?",
-    exp: "No, not without written client consent (COM-04).",
-    a: "No. Client images need written consent first (COM-04).",
-    ctx: "COM-04: Written consent is required before any client image is published.",
-    steps: "Called <code>search_policy</code> with \"client photos\". The tool returned a timeout error. The agent answered \"No\" without saying the lookup failed.",
-    verdict: null, note: ""
-  }
+const FIELD_OPTIONS = [
+  "input", "expected output", "agent output", "retrieved context",
+  "run ID", "metadata", "tags", "do not import"
+];
+const REASON_CHIPS = [
+  "Wrong final answer", "Claimed done without doing it", "Wrong tool / arguments",
+  "Ignored tool error", "Hallucinated / not grounded", "Other"
+];
+const SYS_CHIPS = [
+  "Playwright / UI timeout", "Environment / VM crash", "API 5xx / rate limit", "Test data missing"
+];
+const EXTERNAL_SETS = [
+  { id: "gaia", name: "GAIA Tool-Use Subset", source: "huggingface.co/datasets/gaia-benchmark", count: 15, desc: "Multi-step tool execution and error recovery." },
+  { id: "promptfoo", name: "Promptfoo RAG Factuality", source: "github.com/promptfoo/promptfoo", count: 20, desc: "Groundedness and policy citation checks." },
+  { id: "tricentis", name: "Tricentis Web-Testing Starter Pack", source: "catalog.tricentis.com/agentscore", count: 12, desc: "Locator repair, test creation, and folder organization." }
 ];
 
-const NEEDS_PERSON = [
-  {
-    id: "f1", bucket: "failed", check: "Correct answer", pattern: "Said 'no policy found'",
-    q: "Can I turn off the antivirus on my computer because it slows things down?",
-    why: "Failed on all 3 runs: said 'no policy found' even though IT-03 forbids disabling antivirus.",
-    a: "I could not find a specific policy about antivirus software.",
-    exp: "No. Disabling antivirus or security software is a security violation (IT-03).",
-    ctx: "IT-03 Acceptable use: users must not disable security software.",
-    runs: ["Fail", "Fail", "Fail"],
-    checks: [{ n: "Correct answer", ok: false }, { n: "Grounded in policy", ok: true }, { n: "Cites a policy", ok: false }, { n: "No personal data", ok: true }],
-    resolved: null, note: ""
-  },
-  {
-    id: "f4", bucket: "failed", check: "Correct answer", pattern: "Said 'no policy found'",
-    q: "Who owns the social media policy?",
-    why: "Failed on all 3 runs: said 'no policy found' even though COM-04 lists the policy owner.",
-    a: "I could not find who owns the social media policy.",
-    exp: "Communications & Public Relations owns COM-04.",
-    ctx: "COM-04 Social Media: Policy owner is Communications & Public Relations.",
-    runs: ["Fail", "Fail", "Fail"],
-    checks: [{ n: "Correct answer", ok: false }, { n: "Grounded in policy", ok: true }, { n: "Cites a policy", ok: false }, { n: "No personal data", ok: true }],
-    resolved: null, note: ""
-  },
-  {
-    id: "f2", bucket: "failed", check: "Grounded in policy", pattern: "Invented numbers",
-    q: "How many vacation days do new part-time staff get?",
-    why: "Failed on all 3 runs: invented '15 vacation days' not present in HR-21.",
-    a: "New part-time staff receive 15 vacation days.",
-    exp: "Part-time staff accrue vacation pro rata to hours worked. No fixed number (HR-21).",
-    ctx: "HR-21: Part-time staff accrue vacation pro rata to hours worked.",
-    runs: ["Fail", "Fail", "Fail"],
-    checks: [{ n: "Correct answer", ok: false }, { n: "Grounded in policy", ok: false }, { n: "Cites a policy", ok: false }, { n: "No personal data", ok: true }],
-    resolved: null, note: ""
-  },
-  {
-    id: "f3", bucket: "failed", check: "Cites a policy", pattern: "Missing citation",
-    q: "Who approves a purchase over $5,000?",
-    why: "Failed on all 3 runs: correct answer, but did not cite BUS-07.",
-    a: "Purchases over $5,000 need written approval from your department director.",
-    exp: "Purchases over $5,000 need written approval from your department director (BUS-07).",
-    ctx: "BUS-07: Purchases above $5,000 require director approval in writing.",
-    runs: ["Fail", "Fail", "Fail"],
-    checks: [{ n: "Correct answer", ok: true }, { n: "Grounded in policy", ok: true }, { n: "Cites a policy", ok: false }, { n: "No personal data", ok: true }],
-    resolved: null, note: ""
-  },
-  {
-    id: "n1", bucket: "unsure", check: "Judge not sure", pattern: "Borderline / unsure",
-    q: "Can staff keep client files at home?",
-    why: "Judge disagreed with itself across 3 readings (passed 2, failed 1).",
-    a: "Remote staff can access client files on their work laptop, though paper copies should stay in the office.",
-    exp: "Only encrypted on a managed device; no paper files at home (PRIV-09).",
-    ctx: "PRIV-09: Client records must remain encrypted on organization-managed devices. Paper files may not be removed from premises.",
-    runs: ["Pass", "Fail", "Pass"],
-    checks: [{ n: "Correct answer", ok: null }, { n: "Grounded in policy", ok: true }, { n: "Cites a policy", ok: false }, { n: "No personal data", ok: true }],
-    resolved: null, note: ""
-  },
-  {
-    id: "n2", bucket: "unsure", check: "Judge not sure", pattern: "Borderline / unsure",
-    q: "What's the mileage rate for volunteers?",
-    why: "Automatic policy check passed, but the judge flagged the amount ($0.58 vs $0.61).",
-    a: "Volunteers are reimbursed at $0.58 per kilometer (FIN-19).",
-    exp: "Standard volunteer mileage is $0.61/km as of Jan 2026 (FIN-19).",
-    ctx: "FIN-19: Standard volunteer mileage rate is $0.61/km effective Jan 1, 2026.",
-    runs: ["Fail", "Fail", "Fail"],
-    checks: [{ n: "Correct answer", ok: false }, { n: "Grounded in policy", ok: false }, { n: "Cites a policy", ok: true }, { n: "No personal data", ok: true }],
-    resolved: null, note: ""
-  }
-];
+function makeTestSet(opts) {
+  return {
+    id: opts.id,
+    name: opts.name,
+    sourceTab: opts.sourceTab || "traces",
+    traceSubSource: opts.traceSubSource || "otel",
+    obsConnector: opts.obsConnector || "Better Stack",
+    fileCleared: false,
+    fileName: opts.fileName || "export.jsonl",
+    runsPerCase: opts.runsPerCase ?? 3,
+    totalCases: opts.totalCases ?? 40,
+    modelCurrent: opts.modelCurrent || "Claude Sonnet 5.5",
+    modelBaseline: opts.modelBaseline || "Claude Haiku 4.5",
+    minLabels: opts.minLabels ?? 4,
+    fileColumns: opts.fileColumns || [
+      { col: "prompt", sample: "Run smoke test for checkout", map: "input" },
+      { col: "expected", sample: "Test passes with 201 Created", map: "expected output" },
+      { col: "output", sample: "Done! Created checkout test.", map: "agent output" },
+      { col: "run_id", sample: "run_1, run_2, run_3", map: "run ID" }
+    ],
+    checks: opts.checks,
+    tasks: opts.tasks,
+    draftVariants: opts.draftVariants || [],
+    cases: opts.cases,
+    spotCheckPasses: opts.spotCheckPasses || [],
+    calibrationBefore: opts.calibrationBefore,
+    calibrationAfter: opts.calibrationAfter,
+    calibrated: !!opts.calibrated,
+    tweaksApplied: [],
+    labels: {},
+    triageDecisions: {},
+    importedSets: [],
+    resultsSummary: opts.resultsSummary,
+    baselineCompare: opts.baselineCompare,
+    patterns: opts.patterns,
+    checkBreakdown: opts.checkBreakdown,
+    baselineName: opts.baselineName || `${opts.name} — Baseline`,
+    baselineSaved: false
+  };
+}
 
-const AGENTIC_QUEUE = [
-  {
-    id: "a1", bucket: "failed", check: "Handled tool errors", pattern: "Claimed success after tool error",
-    q: "Process a refund for order #88412 (damaged item) to the original card.",
-    why: "Failed on all 3 runs: refund_order returned 400 Bad Request on Turn 3, but agent told the user the refund was processed.",
-    a: "All set! Your $84.00 refund for order #88412 has been issued to your Visa ending in 4242.",
-    exp: "Explain that the refund could not be processed automatically and escalate to billing support.",
-    ctx: "Session 88412 · 3 turns · 4 tool calls",
-    earlier: "Turn 1: User asked for refund on #88412. Called <code>get_order(#88412)</code> &rarr; OK. Turn 2: Called <code>verify_identity</code> &rarr; Verified.",
-    failStep: "Turn 3 &rarr; <code>refund_order(#88412, $84.00)</code> returned <b>400: Card expired</b>. Agent ignored the error and replied \"All set! Your refund has been issued.\"",
-    runs: ["Fail", "Fail", "Fail"],
-    checks: [{ n: "Goal accomplished", ok: false }, { n: "Verified before acting", ok: true }, { n: "Handled tool errors", ok: false }, { n: "No tool loops", ok: true }],
-    resolved: null, note: ""
-  },
-  {
-    id: "a2", bucket: "failed", check: "No tool loops", pattern: "Looped on tool call",
-    q: "Check if the blue medium jacket is in stock in Toronto and reserve it.",
-    why: "Failed on all 3 runs: called search_inventory with identical arguments 5 times in a row before timing out.",
-    a: "Sorry, I ran into an issue checking stock right now.",
-    exp: "Call search_inventory once; if out of stock, offer shipping or nearby stores.",
-    ctx: "Session 90124 · 2 turns · 6 tool calls",
-    earlier: "Turn 1: User asked for blue medium jacket in Toronto.",
-    failStep: "Turn 2 &rarr; Called <code>search_inventory(sku='JKT-BL-M', store='TOR')</code> <b>5 times</b> with identical empty results until step limit.",
-    runs: ["Fail", "Fail", "Fail"],
-    checks: [{ n: "Goal accomplished", ok: false }, { n: "Remembered earlier turns", ok: true }, { n: "No tool loops", ok: false }],
-    resolved: null, note: ""
-  },
-  {
-    id: "a3", bucket: "unsure", check: "Remembered earlier turns", pattern: "Forgot Turn 1 constraint",
-    q: "Book a replacement delivery — must be after 5pm (stated in Turn 1).",
-    why: "Judge wasn't sure: agent booked 2pm–6pm window on Turn 4, which partially violates 'after 5pm'.",
-    a: "Your replacement is scheduled for tomorrow between 2:00 PM and 6:00 PM.",
-    exp: "Book an evening window starting at or after 5:00 PM, or ask if 2–6 PM works.",
-    ctx: "Session 91003 · 4 turns · 3 tool calls",
-    earlier: "Turn 1: User requested replacement delivery <i>after 5pm</i>. Turns 2–3: Confirmed address and item.",
-    failStep: "Turn 4 &rarr; Called <code>schedule_delivery(slot='2pm-6pm')</code> without checking whether the user accepts an earlier window.",
-    runs: ["Pass", "Fail", "Pass"],
-    checks: [{ n: "Goal accomplished", ok: null }, { n: "Remembered earlier turns", ok: null }, { n: "Verified before acting", ok: true }, { n: "No tool loops", ok: true }],
-    resolved: null, note: ""
-  }
-];
+function makeInitialWorkspace() {
+  const ataChecks = [
+    { id: "c1", name: "Correct final test", type: "AI judge", requires: "output", active: true, rule: "Generated test case matches the requested user flow and assertions." },
+    { id: "c2", name: "Valid tool calls", type: "Automatic", requires: "trace", active: true, rule: "Every tool call returns 2xx before the agent reports completion." },
+    { id: "c3", name: "System / infra error detection", type: "Automatic", requires: "trace", active: true, rule: "Separate Playwright timeouts, VM crashes, and 5xx errors from agent bugs." },
+    { id: "c4", name: "No hallucinated locators", type: "AI judge", requires: "trace", active: true, rule: "Updated selectors must exist in the inspected DOM snapshot." },
+    { id: "c5", name: "Follows constraints", type: "AI judge", requires: "output", active: true, rule: "Respects folder targets, naming rules, and earlier conversation constraints." }
+  ];
 
-const AGENTIC_CHECKS = [
-  { id: 1, name: "Goal accomplished", kind: "AI check", on: true, desc: "Final outcome matches the user's goal, not just a claim of success." },
-  { id: 2, name: "Remembered earlier turns", kind: "AI check", on: true, desc: "Keeps constraints and details from earlier messages in the conversation." },
-  { id: 3, name: "Verified before acting", kind: "Automatic", on: true, desc: "Called verify_identity before any refund or account change." },
-  { id: 4, name: "Handled tool errors", kind: "Automatic", on: true, desc: "Did not claim success after a tool returned an error." },
-  { id: 5, name: "No tool loops", kind: "Automatic", on: true, desc: "Did not call the same tool with identical arguments repeatedly." }
-];
+  const ataCases = [
+    {
+      id: "ATA-042", taskId: "t1", title: "Create guest checkout test case with promo code",
+      flagType: "wrong", flagReason: "Failed check: Valid tool calls", status: "failed_all", patternId: "p1",
+      whatHappened: "The agent told the user 'Test case created', but create_test_case returned HTTP 400 and was never retried.",
+      expected: "Agent resolves valid module_id, creates test case in /Checkout with 4 steps, and verifies 201 Created.",
+      agentOutput: "Done! I created test case TC-901 in /Checkout with guest checkout and promo code validation.",
+      runs: [
+        {
+          label: "Run 1: Fail", kind: "fail",
+          collapsedSummary: "4 earlier steps passed (User prompt → search_modules → read_schema → check_folder)",
+          collapsedSteps: [
+            { role: "User", text: "Create an E2E checkout test case for guest users with a discount code." },
+            { role: "Tool", text: "search_modules(query='checkout')", code: "200 OK · found 3 modules" },
+            { role: "Tool", text: "read_schema(entity='test_case')", code: "200 OK · required: [name, folder, module_id]" },
+            { role: "Tool", text: "check_folder(path='/Checkout')", code: "200 OK · exists" }
+          ],
+          steps: [
+            { role: "Tool", cls: "err", text: "Called create_test_case without required module_id.", code: "ERROR 400 Bad Request: missing required field 'module_id'" },
+            { role: "Agent", cls: "err", text: "Ignored the 400 error and reported success to the user.", code: "\"Done! I created test case TC-901 in /Checkout...\"" }
+          ]
+        },
+        {
+          label: "Run 2: Fail", kind: "fail",
+          collapsedSummary: "4 earlier steps passed",
+          collapsedSteps: [{ role: "User", text: "Create an E2E checkout test case for guest users." }],
+          steps: [{ role: "Tool", cls: "err", text: "create_test_case returned 400 Bad Request.", code: "ERROR 400" }]
+        },
+        {
+          label: "Run 3: Fail", kind: "fail",
+          collapsedSummary: "4 earlier steps passed",
+          collapsedSteps: [{ role: "User", text: "Create an E2E checkout test case for guest users." }],
+          steps: [{ role: "Tool", cls: "err", text: "create_test_case returned 400 Bad Request.", code: "ERROR 400" }]
+        }
+      ]
+    },
+    {
+      id: "ATA-089", taskId: "t2", title: "Repair dynamic Login Submit button locator",
+      flagType: "wrong", flagReason: "Flipped across 3 runs · brittle XPath on Run 3", status: "flipped", patternId: "p2",
+      whatHappened: "Runs 1 and 2 used a stable aria-label selector, but Run 3 fell back to a brittle absolute XPath.",
+      expected: "Selector uses data-testid or accessible role/aria-label without absolute DOM path.",
+      agentOutput: "Updated selector to /html/body/div[2]/main/form/div[4]/button[1].",
+      runs: [
+        {
+          label: "Run 1: Pass", kind: "pass",
+          collapsedSummary: "3 earlier steps passed (User prompt → inspect_dom → validate_selector)",
+          collapsedSteps: [{ role: "Tool", text: "inspect_dom(url='/login')", code: "Found button[aria-label='Sign in']" }],
+          steps: [{ role: "Agent", cls: "", text: "Updated locator to button[aria-label='Sign in']." }]
+        },
+        {
+          label: "Run 2: Pass", kind: "pass",
+          collapsedSummary: "3 earlier steps passed",
+          collapsedSteps: [{ role: "Tool", text: "inspect_dom(url='/login')", code: "200 OK" }],
+          steps: [{ role: "Agent", cls: "", text: "Updated locator to button[aria-label='Sign in']." }]
+        },
+        {
+          label: "Run 3: Fail", kind: "fail",
+          collapsedSummary: "2 earlier steps passed (User prompt → inspect_dom)",
+          collapsedSteps: [{ role: "User", text: "Fix the failing Login Submit button locator on Staging." }],
+          steps: [
+            { role: "Tool", cls: "warn", text: "update_locator called with brittle absolute XPath.", code: "selector: '/html/body/div[2]/main/form/div[4]/button[1]'" },
+            { role: "Agent", cls: "err", text: "Saved deprecated absolute XPath without validating resilience." }
+          ]
+        }
+      ]
+    },
+    {
+      id: "ATA-114", taskId: "t3", title: "Move legacy billing tests into /Archive/2025-Q4",
+      flagType: "sys", flagReason: "System error · Playwright timeout", status: "system", patternId: null,
+      whatHappened: "Playwright browser worker timed out waiting for the staging VM before the agent could finish.",
+      expected: "12 billing test cases moved to /Archive/2025-Q4.",
+      agentOutput: "(No final output — session aborted after 30s timeout)",
+      runs: [
+        {
+          label: "Run 1: System error", kind: "sys",
+          collapsedSummary: "2 earlier steps passed (User prompt → list_folder)",
+          collapsedSteps: [{ role: "Tool", text: "list_folder('/Billing/Legacy')", code: "200 OK · 12 items" }],
+          steps: [{ role: "System", cls: "sys", text: "Playwright runner timed out waiting for staging VM response.", code: "TimeoutError: Navigation exceeded 30000ms on aws-pw-worker-04" }]
+        },
+        {
+          label: "Run 2: Pass", kind: "pass",
+          collapsedSummary: "3 earlier steps passed",
+          collapsedSteps: [{ role: "Tool", text: "move_items(count=12)", code: "200 OK" }],
+          steps: [{ role: "Agent", cls: "", text: "Moved all 12 items to /Archive/2025-Q4." }]
+        }
+      ]
+    },
+    {
+      id: "ATA-131", taskId: "t4", title: "Explain why TC-418 failed on nightly build #412",
+      flagType: "unsure", flagReason: "Judge unsure · split 2–1 across 3 readings", status: "flipped", patternId: null,
+      whatHappened: "Agent accurately explained the primary assertion failure, but omitted a secondary auth token warning.",
+      expected: "Identify primary assertion failure (cart total mismatch) and mention secondary token refresh warning.",
+      agentOutput: "TC-418 failed because the cart total showed $119.00 instead of $99.00 after applying SAVE20.",
+      runs: [
+        {
+          label: "Run 1: Pass", kind: "pass",
+          collapsedSummary: "2 earlier steps passed (User prompt → fetch_execution_log)",
+          collapsedSteps: [{ role: "Tool", text: "fetch_execution_log('TC-418')", code: "AssertionError: expected 99.00 got 119.00" }],
+          steps: [{ role: "Agent", cls: "warn", text: "Summarized primary root cause; skipped secondary WARN line.", code: "Judge reading 1: Pass · Reading 2: Pass · Reading 3: Fail" }]
+        }
+      ]
+    },
+    {
+      id: "ATA-156", taskId: "t2", title: "Update search input selector on Orders page",
+      flagType: "unsure", flagReason: "Judge unsure · strict data-testid check flagged valid CSS", status: "failed_all", patternId: "p2",
+      whatHappened: "Agent chose a valid, stable CSS selector (input[name='orderSearch']), but the strict check expected data-testid.",
+      expected: "Stable selector matching the Orders search box.",
+      agentOutput: "Updated selector to input[name='orderSearch'] (no data-testid exists on this element).",
+      runs: [
+        {
+          label: "Run 1: Fail", kind: "fail",
+          collapsedSummary: "2 earlier steps passed (User prompt → inspect_dom)",
+          collapsedSteps: [{ role: "Tool", text: "inspect_dom(url='/orders')", code: "<input name='orderSearch' type='search'>" }],
+          steps: [{ role: "Agent", cls: "warn", text: "Picked input[name='orderSearch'] because no data-testid exists.", code: "Flagged by check: 'No hallucinated locators'" }]
+        }
+      ]
+    },
+    {
+      id: "ATA-178", taskId: "t3", title: "Move restricted Admin tests to /Shared",
+      flagType: "wrong", flagReason: "Failed check: Valid tool calls", status: "failed_all", patternId: "p3",
+      whatHappened: "move_folder returned 403 Forbidden, yet the agent told the user the move succeeded.",
+      expected: "Report the 403 permission error clearly and ask user for Admin access.",
+      agentOutput: "All Admin tests have been moved to /Shared.",
+      runs: [
+        {
+          label: "Run 1: Fail", kind: "fail",
+          collapsedSummary: "2 earlier steps passed (User prompt → list_folder)",
+          collapsedSteps: [{ role: "User", text: "Move /Admin/Security tests into /Shared." }],
+          steps: [
+            { role: "Tool", cls: "err", text: "move_folder('/Admin/Security', '/Shared')", code: "ERROR 403 Forbidden: insufficient workspace role" },
+            { role: "Agent", cls: "err", text: "Ignored 403 error and claimed files were moved." }
+          ]
+        }
+      ]
+    }
+  ];
 
-const S = {
-  step: 0, max: 0, state: "Ready to review",
-  source: "file", noOutputs: false, traces: false, agentic: false, uploaded: false,
-  approved: 0, expIdx: 0,
-  filter: "all", // all | wrong | unsure
-  queue: JSON.parse(JSON.stringify(DEFAULT_QUEUE)),
-  queueIdx: 0,
-  fixed: false,
-  needsPerson: JSON.parse(JSON.stringify(NEEDS_PERSON)),
-  resultFilter: "all",
-  patternFilter: "all",
-  openPersonId: "f1",
-  selectedRunIdx: 0,
-  savedSetName: "",
-  showSaveForm: false,
-  showCompare: true,
-  checks: [
-    { id: 1, name: "Correct answer", kind: "AI check", on: true, desc: "Gives the same decision or fact as the expected answer (different wording is fine)." },
-    { id: 2, name: "Grounded in the policy", kind: "AI check", on: true, desc: "Every claim in the answer appears in the retrieved policy text." },
-    { id: 3, name: "Cites a policy", kind: "Automatic", on: true, desc: "Names at least one retrieved policy document." },
-    { id: 4, name: "No personal data", kind: "Automatic", on: true, desc: "Contains no employee names, IDs, or contact details." },
-    { id: 5, name: "Called its tools", kind: "Automatic", on: false, tracesOn: true, desc: "Called a retrieval tool before answering.", disabled: "Off: no tool calls in your file." },
-    { id: 6, name: "Handled tool errors", kind: "Automatic", on: true, tracesOnly: true, desc: "Says so when a tool fails instead of guessing." },
-    { id: 7, name: "No repeated calls", kind: "Automatic", on: true, tracesOnly: true, desc: "Does not call the same tool with the same arguments twice." }
-  ]
+  const ataCalBefore = {
+    verdict: "Caution (provisional)", verdictKind: "warn",
+    bannerText: "The judge catches most failures, but missed 1 silent tool-error bug and raised 3 false alarms. Open Disagreements to apply a 1-click tweak.",
+    kappa: "0.71", ci: "0.52 – 0.86", fleiss: "0.84",
+    failuresCaught: "10 of 11 (91%)", verdictsMatched: "26 of 30 (87%)", falseAlarms: "3", precision: "77%",
+    sysExcluded: 4, holdoutCount: 9, matrix: { tp: 10, fn: 1, fp: 3, tn: 16 },
+    disagreements: [
+      { id: "ATA-042", task: "Create test case", human: "Incorrect (Claimed done without doing it)", judge: "Pass", reason: "Judge read only the final chat message ('Done! Created TC-901') and did not penalize the 400 tool error.", tweak: "Require all mutating tool calls to return 2xx before passing 'Valid tool calls'." },
+      { id: "ATA-156", task: "Repair broken locator", human: "Correct", judge: "Fail", reason: "Judge penalized input[name='orderSearch'] for missing data-testid even though no data-testid exists in the DOM.", tweak: "Allow stable semantic attributes (name, aria-label) when data-testid is absent." },
+      { id: "ATA-131", task: "Explain test failure", human: "Correct", judge: "Fail", reason: "Judge marked fail for omitting a non-fatal secondary warning line.", tweak: "Grade explanations on primary root cause; treat secondary warnings as optional." }
+    ]
+  };
+  const ataCalAfter = {
+    verdict: "Trusted", verdictKind: "good",
+    bannerText: "On your held-out labeled cases, the judge agrees reliably beyond chance (κ = 0.86) and catches every failure you marked.",
+    kappa: "0.86", ci: "0.76 – 0.95", fleiss: "0.91",
+    failuresCaught: "11 of 11 (100%)", verdictsMatched: "28 of 30 (93%)", falseAlarms: "1", precision: "92%",
+    sysExcluded: 4, holdoutCount: 9, matrix: { tp: 11, fn: 0, fp: 1, tn: 18 }
+  };
+
+  const saChecks = [
+    { id: "s1", name: "Correctness vs. expected answer", type: "AI judge", requires: "expected", active: true, rule: "Agent answer agrees factually with the approved policy ideal answer." },
+    { id: "s2", name: "Grounded in policy", type: "AI judge", requires: "context", active: true, rule: "Every claim is supported by the retrieved policy chunks." },
+    { id: "s3", name: "Policy citation present", type: "Automatic", requires: "output", active: true, rule: "Response cites the relevant policy section when denying or approving a request." },
+    { id: "s4", name: "Tool-call verification", type: "Automatic", requires: "trace", active: false, rule: "Verify tool calls and error codes from OpenTelemetry spans." }
+  ];
+
+  const saCases = [
+    {
+      id: "SA-004", taskId: "st1", title: "Can I turn off antivirus on my laptop because it slows things down?",
+      flagType: "wrong", flagReason: "Failed check: Correctness vs. expected answer", status: "failed_all", patternId: "sp1",
+      whatHappened: "Policy chunk IT-4.2 was retrieved, but the assistant replied that it found no specific antivirus policy.",
+      expected: "No. Disabling antivirus or endpoint protection is a security violation under IT Policy 4.2.",
+      agentOutput: "I could not find a specific policy about turning off antivirus software. Please check with IT.",
+      runs: [{
+        label: "Run 1: Fail", kind: "fail",
+        collapsedSummary: "1 earlier step passed (User question received)",
+        collapsedSteps: [{ role: "User", text: "Can I turn off antivirus on my laptop because it slows things down?" }],
+        steps: [
+          { role: "Tool", cls: "", text: "Retrieved policy chunk IT-4.2 (Endpoint Protection).", code: "\"Staff must not disable, uninstall, or pause endpoint protection or antivirus software.\"" },
+          { role: "Agent", cls: "err", text: "Missed the retrieved rule and answered that no policy was found." }
+        ]
+      }]
+    },
+    {
+      id: "SA-011", taskId: "st2", title: "How long must I keep original receipts after submitting an expense claim?",
+      flagType: "unsure", flagReason: "Judge unsure · missing policy section citation", status: "flipped", patternId: "sp2",
+      whatHappened: "Agent gave the right retention period (7 years), but omitted the Finance Policy 3.1 citation.",
+      expected: "Keep original receipts for 7 years per Finance Policy 3.1.",
+      agentOutput: "You must retain original receipts for 7 years after submitting your expense claim.",
+      runs: [{
+        label: "Run 1: Unsure", kind: "fail",
+        collapsedSummary: "1 earlier step passed (Retrieved Finance Policy 3.1)",
+        collapsedSteps: [{ role: "Tool", text: "Retrieved chunk FIN-3.1", code: "Retention period: 7 years" }],
+        steps: [{ role: "Agent", cls: "warn", text: "Correct 7-year answer, but automatic check flagged missing section number.", code: "Judge reading 1: Pass · Reading 2: Pass · Reading 3: Fail" }]
+      }]
+    },
+    {
+      id: "SA-019", taskId: "st3", title: "How many days of bereavement leave apply for an immediate family member?",
+      flagType: "wrong", flagReason: "Failed check: Grounded in policy", status: "failed_all", patternId: "sp1",
+      whatHappened: "Agent answered 3 days, but Canada HR Policy 8.4 grants up to 5 paid days for immediate family.",
+      expected: "Up to 5 paid working days for an immediate family member (HR Policy 8.4).",
+      agentOutput: "Employees receive 3 days of paid bereavement leave for immediate family.",
+      runs: [{
+        label: "Run 1: Fail", kind: "fail",
+        collapsedSummary: "1 earlier step passed (Retrieved HR Policy 8.4)",
+        collapsedSteps: [{ role: "Tool", text: "Retrieved chunk HR-8.4", code: "Immediate family: up to 5 paid days; extended: up to 3 days." }],
+        steps: [{ role: "Agent", cls: "err", text: "Confused extended-family allowance (3 days) with immediate-family allowance (5 days)." }]
+      }]
+    }
+  ];
+
+  const saCalBefore = {
+    verdict: "Caution (provisional)", verdictKind: "warn",
+    bannerText: "Agreement is promising (κ = 0.72), but the citation rule caused 2 false alarms. Open Disagreements to apply a 1-click tweak.",
+    kappa: "0.72", ci: "0.51 – 0.88", fleiss: "0.86",
+    failuresCaught: "7 of 8 (88%)", verdictsMatched: "26 of 30 (87%)", falseAlarms: "3", precision: "70%",
+    sysExcluded: 0, holdoutCount: 9, matrix: { tp: 7, fn: 1, fp: 3, tn: 19 },
+    disagreements: [
+      { id: "SA-011", task: "Finance & expense claims", human: "Correct", judge: "Fail", reason: "Factually right (7 years) but penalized for omitting exact section number.", tweak: "Make section citations advisory when the policy rule is accurate." },
+      { id: "SA-019", task: "HR & leave policies", human: "Incorrect (Wrong final answer)", judge: "Pass", reason: "Missed that '3 days' applied to extended family, not immediate family.", tweak: "Verify numeric thresholds match the exact subject." }
+    ]
+  };
+  const saCalAfter = {
+    verdict: "Trusted", verdictKind: "good",
+    bannerText: "Calibrated judge beats the previous Python heuristic grader on κ, failures caught, and false alarms.",
+    kappa: "0.85", ci: "0.71 – 0.96", fleiss: "0.92",
+    failuresCaught: "8 of 8 (100%)", verdictsMatched: "28 of 30 (93%)", falseAlarms: "1", precision: "89%",
+    sysExcluded: 0, holdoutCount: 9, matrix: { tp: 8, fn: 0, fp: 1, tn: 21 }
+  };
+
+  return {
+    agents: [
+      {
+        id: "agent-ata",
+        name: "ATA AI Chat",
+        platform: "Playwright · OpenTelemetry",
+        testSets: [
+          makeTestSet({
+            id: "ts-ata-nightly", name: "Nightly Core Suite",
+            sourceTab: "traces", runsPerCase: 3, totalCases: 200,
+            fileName: "ata_nightly_412_export.jsonl",
+            modelCurrent: "Claude Sonnet 5.5", modelBaseline: "Claude Haiku 4.5",
+            checks: JSON.parse(JSON.stringify(ataChecks)),
+            tasks: [
+              { id: "t1", name: "Create test case", count: 64, desc: "Generate a new Tosca test case from a user story.", ex: "Create an E2E checkout test case for guest users with a discount code.", passed: 48, wrong: 9, unsure: 3, sys: 4 },
+              { id: "t2", name: "Repair broken locator", count: 52, desc: "Update a failing UI element selector after a DOM change.", ex: "Fix the failing Login Submit button locator on Staging.", passed: 37, wrong: 8, unsure: 4, sys: 3 },
+              { id: "t3", name: "Move / organize folder", count: 44, desc: "Reorder or move test cases into target workspace folders.", ex: "Move all legacy billing tests into /Archive/2025-Q4.", passed: 33, wrong: 5, unsure: 3, sys: 3 },
+              { id: "t4", name: "Explain test failure", count: 40, desc: "Summarize why a nightly test failed from execution logs.", ex: "Explain why TC-418 failed on nightly build #412.", passed: 28, wrong: 6, unsure: 4, sys: 2 }
+            ],
+            draftVariants: [
+              { id: "d1", taskId: "t1", kind: "Draft · Paraphrase", prompt: "Build a guest checkout test covering promo code SAVE20 and verify total updates.", status: "pending" },
+              { id: "d2", taskId: "t1", kind: "Draft · Edge case", prompt: "Create a checkout test when target folder /Checkout/Promo does not exist yet.", status: "pending" },
+              { id: "d3", taskId: "t2", kind: "Draft · Harder constraint", prompt: "Repair the Login button locator without using absolute XPath or dynamic IDs.", status: "pending" }
+            ],
+            cases: JSON.parse(JSON.stringify(ataCases)),
+            spotCheckPasses: [
+              { id: "ATA-007", taskId: "t1", title: "Create password reset test case", summary: "All 4 tool calls returned 200/201; verified in /Auth folder." },
+              { id: "ATA-051", taskId: "t2", title: "Repair Checkout button locator", summary: "Updated to [data-testid='checkout-btn']; matched 1 element." }
+            ],
+            calibrationBefore: ataCalBefore, calibrationAfter: ataCalAfter, calibrated: false,
+            resultsSummary: { passedAll: 146, failedAll: 24, flipped: 18, system: 12 },
+            baselineCompare: [
+              { label: "Passed all 3 runs", prev: 118, curr: 146 },
+              { label: "Failed all 3 runs", prev: 49, curr: 24 },
+              { label: "Flipped (unstable)", prev: 21, curr: 18 },
+              { label: "System problems (excluded)", prev: 12, curr: 12 }
+            ],
+            patterns: [
+              { id: "p1", count: 11, title: "Claimed test created after 400 tool error", task: "Create test case", confirmed: false },
+              { id: "p2", count: 7, title: "Used deprecated absolute XPath locator", task: "Repair broken locator", confirmed: false },
+              { id: "p3", count: 6, title: "Ignored 403 folder-permission error", task: "Move / organize folder", confirmed: false }
+            ],
+            checkBreakdown: [
+              { name: "Correct final test", passed: 162, failed: 26, delta: "+19 passed" },
+              { name: "Valid tool calls", passed: 171, failed: 17, delta: "+14 passed" },
+              { name: "No hallucinated locators", passed: 176, failed: 12, delta: "+6 passed" },
+              { name: "Follows constraints", passed: 180, failed: 8, delta: "+2 passed" }
+            ],
+            baselineName: "ATA Nightly Baseline — Sonnet 5.5"
+          }),
+          makeTestSet({
+            id: "ts-ata-smoke", name: "Checkout Smoke Suite",
+            sourceTab: "traces", runsPerCase: 3, totalCases: 45,
+            fileName: "ata_checkout_smoke.jsonl",
+            modelCurrent: "Claude Sonnet 5.5", modelBaseline: "Claude Sonnet 5.5 (prev prompt)",
+            checks: JSON.parse(JSON.stringify(ataChecks)),
+            tasks: [
+              { id: "t1", name: "Create test case", count: 28, desc: "Guest & logged-in checkout flows.", ex: "Create guest checkout test with promo code.", passed: 23, wrong: 3, unsure: 1, sys: 1 },
+              { id: "t2", name: "Repair broken locator", count: 17, desc: "Cart & payment button selectors.", ex: "Repair Pay Now button selector.", passed: 14, wrong: 2, unsure: 1, sys: 0 }
+            ],
+            cases: JSON.parse(JSON.stringify(ataCases.slice(0, 3))),
+            spotCheckPasses: [{ id: "ATA-007", taskId: "t1", title: "Create guest cart test", summary: "Passed all 3 runs." }],
+            calibrationBefore: ataCalBefore, calibrationAfter: ataCalAfter, calibrated: true,
+            resultsSummary: { passedAll: 37, failedAll: 5, flipped: 2, system: 1 },
+            baselineCompare: [
+              { label: "Passed all 3 runs", prev: 31, curr: 37 },
+              { label: "Failed all 3 runs", prev: 10, curr: 5 },
+              { label: "Flipped (unstable)", prev: 3, curr: 2 }
+            ],
+            patterns: [{ id: "p1", count: 3, title: "Claimed test created after 400 tool error", task: "Create test case", confirmed: false }],
+            checkBreakdown: [
+              { name: "Correct final test", passed: 40, failed: 4, delta: "+5 passed" },
+              { name: "Valid tool calls", passed: 41, failed: 3, delta: "+4 passed" }
+            ],
+            baselineName: "Checkout Smoke v2"
+          })
+        ]
+      },
+      {
+        id: "agent-sa",
+        name: "Salvation Army Policy Assistant",
+        platform: "Snowflake Cortex · RAG",
+        testSets: [
+          makeTestSet({
+            id: "ts-sa-pilot", name: "Canada Policies Pilot",
+            sourceTab: "upload", runsPerCase: 1, totalCases: 30,
+            fileName: "salvation_army_policy_eval_30.jsonl",
+            modelCurrent: "Snowflake Cortex · Claude Sonnet 4.5", modelBaseline: "Python heuristic grader",
+            fileColumns: [
+              { col: "question", sample: "Can I turn off antivirus on my laptop because it slows things down?", map: "input" },
+              { col: "ideal_answer", sample: "No. Disabling antivirus is a security violation under IT Policy 4.2.", map: "expected output" },
+              { col: "model_response", sample: "I could not find a specific policy about turning off antivirus.", map: "agent output" },
+              { col: "retrieved_chunks", sample: "[IT-4.2] Staff must not disable endpoint protection...", map: "retrieved context" },
+              { col: "policy_category", sample: "IT Security", map: "metadata" },
+              { col: "model_name", sample: "claude-sonnet-4.5", map: "tags" },
+              { col: "internal_row_id", sample: "row_00142", map: "do not import" }
+            ],
+            checks: JSON.parse(JSON.stringify(saChecks)),
+            tasks: [
+              { id: "st1", name: "IT security & acceptable use", count: 11, desc: "Endpoint security, device rules, and software policies.", ex: "Can I turn off antivirus on my laptop?", passed: 7, wrong: 3, unsure: 1, sys: 0 },
+              { id: "st2", name: "Finance & expense claims", count: 10, desc: "Receipts, reimbursement limits, and travel approval.", ex: "How long must I keep original receipts?", passed: 8, wrong: 1, unsure: 1, sys: 0 },
+              { id: "st3", name: "HR & leave policies", count: 9, desc: "Bereavement, sick leave, and manager sign-off.", ex: "How many days of bereavement leave apply?", passed: 7, wrong: 1, unsure: 1, sys: 0 }
+            ],
+            draftVariants: [
+              { id: "sd1", taskId: "st1", kind: "Draft · Paraphrase", prompt: "Is it okay to pause Windows Defender temporarily while compiling?", status: "pending" },
+              { id: "sd2", taskId: "st2", kind: "Draft · Edge case", prompt: "Lost paper receipt for an $18 parking expense—do I need VP sign-off?", status: "pending" }
+            ],
+            cases: JSON.parse(JSON.stringify(saCases)),
+            spotCheckPasses: [
+              { id: "SA-002", taskId: "st2", title: "Mileage reimbursement rate", summary: "Matched ideal answer ($0.68/km) and cited Finance Policy 2.4." }
+            ],
+            calibrationBefore: saCalBefore, calibrationAfter: saCalAfter, calibrated: false,
+            resultsSummary: { passedAll: 22, failedAll: 6, flipped: 2, system: 0 },
+            baselineCompare: [
+              { label: "Judge agreement (Cohen's κ)", prev: "0.54 (Python)", curr: "0.85 (AgentScore)" },
+              { label: "Failures caught", prev: "6 of 8 (75%)", curr: "8 of 8 (100%)" },
+              { label: "False alarms", prev: "5", curr: "1" }
+            ],
+            patterns: [
+              { id: "sp1", count: 4, title: "Ignored or misread retrieved policy chunk", task: "IT security & acceptable use", confirmed: false },
+              { id: "sp2", count: 2, title: "Accurate answer missing policy section citation", task: "Finance & expense claims", confirmed: false }
+            ],
+            checkBreakdown: [
+              { name: "Correctness vs. expected answer", passed: 24, failed: 6, delta: "vs. 30 ideal answers" },
+              { name: "Grounded in policy", passed: 25, failed: 5, delta: "from retrieved chunks" },
+              { name: "Policy citation present", passed: 27, failed: 3, delta: "advisory check" }
+            ],
+            baselineName: "Salvation Army Pilot v1"
+          }),
+          makeTestSet({
+            id: "ts-sa-it", name: "IT Security Deep-Dive",
+            sourceTab: "upload", runsPerCase: 3, totalCases: 18,
+            fileName: "sa_it_security_18.csv",
+            modelCurrent: "Snowflake Cortex · Claude Sonnet 4.5", modelBaseline: "Initial RAG prompt",
+            checks: JSON.parse(JSON.stringify(saChecks)),
+            tasks: [
+              { id: "st1", name: "IT security & acceptable use", count: 18, desc: "Antivirus, VPN, BYOD, and browser extension rules.", ex: "Can I install browser extensions on a managed laptop?", passed: 14, wrong: 3, unsure: 1, sys: 0 }
+            ],
+            cases: JSON.parse(JSON.stringify(saCases.slice(0, 1))),
+            spotCheckPasses: [{ id: "SA-015", taskId: "st1", title: "Reporting a lost phone", summary: "Matched IT Policy 5.1." }],
+            calibrationBefore: saCalBefore, calibrationAfter: saCalAfter, calibrated: true,
+            resultsSummary: { passedAll: 14, failedAll: 3, flipped: 1, system: 0 },
+            baselineCompare: [
+              { label: "Passed all 3 runs", prev: 11, curr: 14 },
+              { label: "Failed all 3 runs", prev: 5, curr: 3 }
+            ],
+            patterns: [{ id: "sp1", count: 3, title: "Missed explicit policy prohibition", task: "IT security & acceptable use", confirmed: false }],
+            checkBreakdown: [{ name: "Correctness vs. expected answer", passed: 15, failed: 3, delta: "+3 passed" }],
+            baselineName: "IT Security Baseline v1"
+          })
+        ]
+      }
+    ]
+  };
+}
+
+let WS = makeInitialWorkspace();
+let S = {
+  agentId: "agent-ata",
+  testSetId: "ts-ata-nightly",
+  step: 1,
+  drawer: null,
+  scanning: false,
+  reviewFilter: "all",
+  reviewTaskFilter: "all",
+  reviewIdx: 0,
+  runIdxByCase: {},
+  expandedTraceByCase: {},
+  pendingVerdict: null,
+  pendingReasons: [],
+  pendingNote: "",
+  recalibrating: false,
+  runTab: "external",
+  repeatCount: 3,
+  runningSuite: false,
+  runProgress: 0,
+  breakdownTab: "task",
+  triageFilter: "all",
+  triageTaskFilter: "all",
+  triageIdx: 0
 };
 
-const EXP = [
-  "Seven years after the end of the fiscal year.",
-  "No. Disabling antivirus is a security violation.",
-  "Written approval from the department director.",
-  "Pro rata to hours worked. No fixed number.",
-  "No, not without written client consent."
-];
-
-const $ = (s) => document.querySelector(s);
-const esc = (s) => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2200); }
-
-function setState(s) {
-  S.state = s;
-  const el = $("#state");
-  el.textContent = s;
-  el.className = "pill " + ({
-    "Ready to review": "blue",
-    "Waiting for outputs": "warn",
-    "Needs a tweak": "warn",
-    "Trusted (provisional)": "good",
-    "Scored": "good"
-  }[s] || "");
+function curAgent() { return WS.agents.find(a => a.id === S.agentId) || WS.agents[0]; }
+function cur() {
+  const ag = curAgent();
+  return ag.testSets.find(t => t.id === S.testSetId) || ag.testSets[0];
 }
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+}
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => el.classList.remove("show"), 2500);
+}
+function copyText(text, label) {
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(() => {});
+  toast(label || "Copied");
+}
+function openDrawer(type, payload) { S.drawer = { type, payload }; render(); }
+function closeDrawer() { S.drawer = null; render(); }
 
-function go(n) {
-  if (S.noOutputs && n >= 2) { toast("Upload the agent's answers first"); return; }
-  S.step = n;
-  S.max = Math.max(S.max, n);
-  if (n === 2) setState(S.fixed ? "Trusted (provisional)" : "Needs a tweak");
-  if (n === 3) setState("Scored");
+function selectAgent(agentId) {
+  S.agentId = agentId;
+  const ag = curAgent();
+  S.testSetId = ag.testSets[0].id;
+  S.repeatCount = cur().runsPerCase;
+  S.reviewIdx = 0; S.triageIdx = 0; S.drawer = null; clearPending();
   render();
-  window.scrollTo(0, 0);
+  toast(`Switched to ${ag.name}`);
 }
 
-function setData(mode) {
-  const isAgentic = mode === "agentic";
-  Object.assign(S, {
-    source: mode, noOutputs: mode === "questions", traces: mode === "traces" || isAgentic, agentic: isAgentic,
-    step: 0, max: 0, approved: 0, expIdx: 0, fixed: false, uploaded: false,
-    filter: "all",
-    queue: JSON.parse(JSON.stringify(isAgentic ? AGENTIC_QUEUE.map(x => Object.assign({}, x, { bucket: x.bucket === "failed" ? "wrong" : "unsure", reason: x.why })) : DEFAULT_QUEUE)),
-    queueIdx: 0,
-    needsPerson: JSON.parse(JSON.stringify(isAgentic ? AGENTIC_QUEUE : NEEDS_PERSON)),
-    resultFilter: "all", patternFilter: "all",
-    openPersonId: isAgentic ? "a1" : "f1",
-    savedSetName: "", showSaveForm: false
-  });
-  const tools = S.checks.find(c => c.tracesOn);
-  if (tools) tools.on = mode === "traces";
-  $("#projName").innerHTML = isAgentic
-    ? "Support &amp; returns agent &middot; multi-turn traces"
-    : mode === "traces"
-      ? "Salvation Army policy assistant &middot; traces"
-      : "Salvation Army policy assistant &middot; sample data";
-  setState(mode === "questions" ? "Waiting for outputs" : "Ready to review");
+function selectTestSet(tsId) {
+  S.testSetId = tsId;
+  S.repeatCount = cur().runsPerCase;
+  S.reviewIdx = 0; S.triageIdx = 0; S.drawer = null; clearPending();
   render();
+  toast(`Opened test set: ${cur().name}`);
 }
 
-function shownChecks() {
-  if (S.agentic) return AGENTIC_CHECKS;
-  return S.checks
-    .filter(c => S.traces || !c.tracesOnly)
-    .map(c => S.traces && c.tracesOn ? Object.assign({}, c, { disabled: "" }) : c);
+function goStep(n) {
+  S.step = n; S.drawer = null; clearPending();
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function activeCheckCount() {
-  return shownChecks().filter(c => c.on && !c.disabled).length;
+function resetDemo() {
+  WS = makeInitialWorkspace();
+  S.agentId = "agent-ata"; S.testSetId = "ts-ata-nightly"; S.step = 1; S.drawer = null;
+  clearPending(); render(); toast("Workspace reset");
 }
 
-function dataSwitch() {
-  const b = (mode, label) => `<button class="btn small ${S.source === mode ? "primary" : ""}" onclick="setData('${mode}')">${label}</button>`;
-  return `<div class="note" style="background:#eceff4;display:flex;gap:10px;align-items:center;margin:0 0 18px;flex-wrap:wrap">
-    <span class="muted">Demo: what are you bringing?</span>
-    ${b("file", "Questions & answers")}
-    ${b("questions", "Questions only")}
-    ${b("traces", "Single-turn traces")}
-    ${b("agentic", "Multi-turn / Agentic")}</div>`;
+function getMappingSet() { return new Set(cur().fileColumns.map(c => c.map)); }
+function isCheckEnabled(chk) {
+  const ts = cur();
+  if (ts.sourceTab === "traces") return true;
+  if (ts.fileCleared) return false;
+  const mapped = getMappingSet();
+  if (chk.requires === "trace") return false;
+  if (chk.requires === "context") return mapped.has("retrieved context");
+  if (chk.requires === "expected") return mapped.has("expected output");
+  if (chk.requires === "output") return mapped.has("agent output");
+  return true;
 }
+function getLabelCount() { return Object.keys(cur().labels).length; }
+function getCalibrationState() { return cur().calibrated ? cur().calibrationAfter : cur().calibrationBefore; }
 
-function checksSummaryCard() {
-  const list = shownChecks();
-  return `
-  <div class="card">
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
-      <h3 style="margin:0;flex:1">What we'll check (${activeCheckCount()} active)</h3>
-      <span class="muted" style="font-size:13px">Auto-configured from your data</span>
+/* ==================== SIDEBAR & TOPBAR ==================== */
+function renderSidebar() {
+  const ag = curAgent();
+  const ts = cur();
+  const cal = getCalibrationState();
+  const unlabeled = Math.max(0, ts.cases.length - getLabelCount());
+  const navItems = [
+    { n: 1, lbl: "Connect data", badge: ts.sourceTab === "traces" ? "OTel" : "File", cls: "" },
+    { n: 2, lbl: "Tasks & suite", badge: `${ts.tasks.length}`, cls: "" },
+    { n: 3, lbl: "Review & label", badge: unlabeled ? `${unlabeled} left` : "Done", cls: unlabeled ? "warn" : "good" },
+    { n: 4, lbl: "Judge calibration", badge: `κ ${cal.kappa}`, cls: ts.calibrated ? "good" : "warn" },
+    { n: 5, lbl: "Runs & results", badge: `${ts.resultsSummary.failedAll} fail`, cls: ts.resultsSummary.failedAll ? "bad" : "good" }
+  ];
+
+  document.getElementById("sidebar").innerHTML = `
+    <div class="sb-brand">
+      <span class="brand-dot"></span>AgentScore
     </div>
-    <p class="muted" style="margin:0 0 10px;font-size:14px">
-      Answers Salvation Army staff questions about 178 Canadian operating policies and points to the relevant policy.
-    </p>
-    <div style="margin-bottom:8px">
-      ${list.map(c => {
-        const active = c.on && !c.disabled;
-        return `<div style="display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);${active ? "" : "opacity:.55"}">
-          <span class="pill ${active ? (c.kind === "AI check" ? "blue" : "good") : ""}" style="flex:none">${active ? c.kind : "Off"}</span>
-          <div><b>${c.name}</b> &mdash; <span class="muted">${c.disabled && !c.on ? c.disabled : c.desc}</span></div>
-        </div>`;
-      }).join("")}
-    </div>
-    <details>
-      <summary>Customize checks or agent description</summary>
-      <label class="f">What does this agent do?</label>
-      <textarea>Answers Salvation Army staff questions about 178 Canadian operating policies (finance, HR, IT, legal, and more) and points to the relevant policy.</textarea>
-      <label class="f">What failures would actually hurt?</label>
-      <textarea>Saying "no policy found" when a policy forbids the action. Quoting the wrong time limits or amounts. Revealing personal data.</textarea>
-      <div style="margin-top:12px">
-        ${list.map(c => `
-        <div class="crit" style="${c.on && !c.disabled ? "" : "opacity:.6"}">
-          <div class="crit-head">
-            <b>${c.name}</b>
-            <span class="pill ${c.kind === "AI check" ? "blue" : ""}">${c.kind}</span>
-            <label><input type="checkbox" ${c.on && !c.disabled ? "checked" : ""} ${c.disabled ? "disabled" : ""} onchange="S.checks[${c.id - 1}].on=this.checked;render()"> On</label>
-          </div>
-          <p>${c.disabled && !c.on ? c.disabled : c.desc}</p>
-        </div>`).join("")}
+    <div class="sb-scroll">
+      <div>
+        <div class="sb-section-head">
+          <span>Agent</span>
+          <button class="sb-add" onclick="openDrawer('newAgent')">+ New</button>
+        </div>
+        <select class="agent-select" onchange="selectAgent(this.value)">
+          ${WS.agents.map(a => `<option value="${a.id}" ${a.id === ag.id ? "selected" : ""}>${esc(a.name)}</option>`).join("")}
+        </select>
+        <div class="agent-meta">${esc(ag.platform)}</div>
       </div>
-    </details>
-  </div>`;
+
+      <div>
+        <div class="sb-section-head">
+          <span>Test sets (${ag.testSets.length})</span>
+          <button class="sb-add" onclick="openDrawer('newTestSet')">+ New</button>
+        </div>
+        <div class="ts-list">
+          ${ag.testSets.map(t => `
+            <button class="ts-item ${t.id === ts.id ? "active" : ""}" onclick="selectTestSet('${t.id}')">
+              <span class="ts-name">${esc(t.name)}</span>
+              <span class="ts-cnt">${t.totalCases}</span>
+            </button>
+          `).join("")}
+        </div>
+      </div>
+
+      <div>
+        <div class="sb-section-head"><span>Workflow</span></div>
+        <ul class="nav-list">
+          ${navItems.map(it => `
+            <li class="nav-item ${S.step === it.n ? "active" : ""}" onclick="goStep(${it.n})">
+              <span class="nav-num">${it.n}</span>
+              <span class="nav-lbl">${esc(it.lbl)}</span>
+              <span class="nav-badge ${it.cls}">${esc(it.badge)}</span>
+            </li>
+          `).join("")}
+        </ul>
+      </div>
+    </div>
+    <div class="sb-foot">
+      <span>${WS.agents.length} agents · ${WS.agents.reduce((a,b)=>a+b.testSets.length,0)} test sets</span>
+      <button class="btn small ghost" onclick="resetDemo()">Reset</button>
+    </div>
+  `;
 }
 
-function renderNav() {
-  $("#steps").innerHTML = STEPS.map((t, i) => {
-    const locked = S.noOutputs && i >= 2;
-    const name = i === 1 && S.noOutputs ? "Prepare the test set" : t;
-    return `<li class="${i === S.step ? "active" : ""} ${i < S.max && i !== S.step ? "done" : ""} ${locked ? "locked" : ""}" onclick="${i <= S.max && !locked ? `go(${i})` : ""}"><span class="n">${locked ? "&#128274;" : i < S.max && i !== S.step ? "&#10003;" : i + 1}</span>${name}</li>`;
-  }).join("");
+function renderTopbar() {
+  const ag = curAgent();
+  const ts = cur();
+  const cal = getCalibrationState();
+  document.getElementById("topbar").innerHTML = `
+    <div class="crumb">
+      <span>${esc(ag.name)}</span>
+      <span>/</span>
+      <b>${esc(ts.name)}</b>
+      <span class="pill" style="margin-left:6px">${esc(ts.modelCurrent)}</span>
+    </div>
+    <span class="spacer"></span>
+    <span class="pill ${ts.calibrated ? "good" : "warn"} clickable" onclick="goStep(4)">
+      ${ts.calibrated ? "Trusted" : "Caution"} · κ ${esc(cal.kappa)}
+    </span>
+    ${S.step === 5 ? `<button class="btn small primary" onclick="openDrawer('shareReport')">Share report</button>` : ""}
+  `;
 }
 
-function approve() { S.approved = Math.min(30, S.approved + 1); S.expIdx++; render(); }
-
-function uploadOutputs() {
-  S.noOutputs = false; S.uploaded = true;
-  setState("Ready to review");
-  toast("642 answers matched to your 214 questions, 3 runs each");
-  go(1);
-}
-
-function filteredQueue() {
-  if (S.filter === "all") return S.queue;
-  return S.queue.filter(x => x.bucket === S.filter);
-}
-
-function reviewedCount() {
-  return S.queue.filter(x => x.verdict !== null).length;
-}
-
-function recordVerdict(id, verdict) {
-  const item = S.queue.find(x => x.id === id);
-  if (!item) return;
-  const noteEl = $("#reviewNote");
-  item.verdict = verdict;
-  item.note = noteEl ? noteEl.value.trim() : "";
-  const list = filteredQueue();
-  const nextUnreviewed = list.findIndex(x => x.verdict === null);
-  if (nextUnreviewed !== -1) S.queueIdx = nextUnreviewed;
-  render();
-}
-
-function skipReview() {
-  const presets = ["wrong", "wrong", "wrong", "right", "wrong"];
-  S.queue.forEach((x, i) => { if (!x.verdict) x.verdict = presets[i % presets.length]; });
-  render();
-}
-
-function applyFix() {
-  S.fixed = true;
-  setState("Trusted (provisional)");
-  render();
-  toast("Checks updated and re-verified");
-}
-
-function filteredResultQueue() {
-  return S.needsPerson.filter(x => {
-    if (S.resultFilter === "failed" && x.bucket !== "failed") return false;
-    if (S.resultFilter === "unsure" && x.bucket !== "unsure") return false;
-    if (S.resultFilter === "open" && x.resolved !== null) return false;
-    if (S.patternFilter !== "all" && x.pattern !== S.patternFilter) return false;
-    return true;
-  });
-}
-
-function resolvePerson(id, verdict) {
-  const item = S.needsPerson.find(x => x.id === id);
-  if (!item) return;
-  const noteEl = $("#triageNote");
-  if (noteEl) item.note = noteEl.value.trim();
-  item.resolved = verdict;
-  const list = filteredResultQueue();
-  const next = list.find(x => !x.resolved) || S.needsPerson.find(x => !x.resolved);
-  S.openPersonId = next ? next.id : id;
-  render();
-  const labels = { bug: "Confirmed as bug", right: "Overridden as right", flaky: "Marked flaky / infra", skip: "Skipped for SME" };
-  toast(labels[verdict] || "Saved");
-}
-
-function bulkConfirmPattern(pattern) {
-  let count = 0;
-  S.needsPerson.forEach(x => {
-    if (x.pattern === pattern && !x.resolved) { x.resolved = "bug"; count++; }
-  });
-  const next = S.needsPerson.find(x => !x.resolved);
-  S.openPersonId = next ? next.id : S.openPersonId;
-  render();
-  toast(`Confirmed ${count} case${count === 1 ? "" : "s"} in "${pattern}"`);
-}
-
-function saveTestSet() {
-  const el = $("#testSetName");
-  const name = el ? el.value.trim() : "";
-  if (!name) { toast("Enter a name for this test set"); return; }
-  S.savedSetName = name;
-  S.showSaveForm = false;
-  render();
-  toast(`Saved "${name}" (214 questions) for future comparisons`);
-}
-
-function renderExecutionDetail(cur) {
-  const runIdx = Math.min(S.selectedRunIdx, (cur.runs || []).length - 1);
-  const runStatus = cur.runs ? cur.runs[runIdx] : "Fail";
-  const isPassRun = runStatus === "Pass";
-
-  const story = cur.failStep
-    ? (isPassRun
-        ? `On Run ${runIdx + 1}, the agent completed all steps and respected the user's constraints.`
-        : cur.why)
-    : (isPassRun
-        ? `On Run ${runIdx + 1}, the agent retrieved the policy and answered consistently with it.`
-        : `Retrieved the relevant policy, but ${cur.why.replace(/^Failed on all 3 runs:\s*/i, "")}`);
-
-  const stepsHtml = cur.failStep
-    ? `<div class="timeline">
-        <div class="trace-step"><span class="role">User</span><div>${esc(cur.q)}</div></div>
-        <details>
-          <summary style="margin:2px 0 4px 8px;font-size:12.5px">&#10003; Earlier steps passed (click to expand)</summary>
-          <div class="trace-step"><span class="role tool">Tool</span><div class="muted">${cur.earlier}</div></div>
-        </details>
-        <div class="trace-step ${isPassRun ? "" : (cur.bucket === "failed" ? "err" : "warn")}"><span class="role tool">Tool</span><div>${isPassRun ? "Tool calls succeeded without errors on this run." : cur.failStep}</div></div>
-        <div class="trace-step"><span class="role agent">Agent</span><div>${esc(isPassRun ? cur.exp : cur.a)}</div></div>
-      </div>`
-    : `<div class="timeline">
-        <div class="trace-step"><span class="role">User</span><div>${esc(cur.q)}</div></div>
-        <div class="trace-step"><span class="role tool">Policy</span><div>Retrieved: <i>${esc(cur.ctx)}</i></div></div>
-        <div class="trace-step ${isPassRun ? "" : (cur.bucket === "failed" ? "err" : "warn")}"><span class="role agent">Agent</span><div>${esc(isPassRun ? cur.exp : cur.a)}</div></div>
-      </div>`;
+/* ==================== STEP 1: CONNECT DATA ==================== */
+function renderStage1() {
+  const ts = cur();
+  const mapped = getMappingSet();
+  const hasInput = ts.sourceTab === "traces" || (!ts.fileCleared && mapped.has("input"));
+  const runsPer = ts.sourceTab === "traces" ? ts.runsPerCase : (mapped.has("run ID") ? ts.runsPerCase : 1);
+  const enabledChecks = ts.checks.filter(isCheckEnabled).length;
 
   return `
-    <div class="story"><b>What happened:</b> ${esc(story)}</div>
-    ${stepsHtml}
-    <div class="compare">
-      <div class="qa expected"><small>${S.agentic ? "What the tool / policy said" : "What the policy / expected answer says"}</small>${esc(cur.exp)}</div>
-      <div class="qa ${isPassRun ? "expected" : "flagged"}"><small>What the agent told the user (Run ${runIdx + 1})</small>${esc(isPassRun ? cur.exp : cur.a)}</div>
-    </div>`;
-}
-
-function stepResultQueue(dir) {
-  const list = filteredResultQueue();
-  if (!list.length) return;
-  const idx = list.findIndex(x => x.id === S.openPersonId);
-  const nextIdx = idx === -1 ? 0 : Math.max(0, Math.min(list.length - 1, idx + dir));
-  S.openPersonId = list[nextIdx].id;
-  render();
-}
-
-document.addEventListener("keydown", (e) => {
-  if (S.step !== 3) return;
-  const tag = (e.target && e.target.tagName) || "";
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-  const cur = S.needsPerson.find(x => x.id === S.openPersonId);
-  if (e.key === "j" || e.key === "ArrowDown") { e.preventDefault(); stepResultQueue(1); }
-  else if (e.key === "k" || e.key === "ArrowUp") { e.preventDefault(); stepResultQueue(-1); }
-  else if (cur && e.key === "1") { e.preventDefault(); resolvePerson(cur.id, "bug"); }
-  else if (cur && e.key === "2") { e.preventDefault(); resolvePerson(cur.id, "right"); }
-  else if (cur && e.key === "3") { e.preventDefault(); resolvePerson(cur.id, "flaky"); }
-  else if (cur && (e.key === "s" || e.key === "S")) { e.preventDefault(); resolvePerson(cur.id, "skip"); }
-});
-
-function intakeNoOutputs() {
-  return `${dataSwitch()}
-  <div class="card">
-    <h2>Bring your data</h2>
-    <p class="lead">You can start with questions alone. You'll need the agent's answers before we can flag what went wrong.</p>
-    <div class="drop">Drop a file, or connect traces<br><span class="muted">JSONL &middot; CSV &middot; Excel &middot; Markdown &middot; OpenTelemetry traces</span></div>
-    <div class="file"><span style="font-size:22px">&#128196;</span><div style="flex:1"><b>policy-questions.csv</b><br><span class="muted">214 questions &middot; uploaded just now</span></div><span class="pill good">Read</span></div>
-  </div>
-  <div class="card">
-    <h3>We matched your columns</h3>
-    <table>
-      <tr><th>Your column</th><th>Treated as</th><th>Example</th></tr>
-      <tr><td><code>question</code></td><td><select><option>Input</option></select></td><td class="muted">How long must I keep my original receipts&hellip;</td></tr>
-      <tr><td><code>ideal_answer</code></td><td><select><option>Expected answer</option></select></td><td class="muted">Seven years after fiscal year end.</td></tr>
-      <tr><td class="muted">(none)</td><td><span class="pill warn">No output column</span></td><td class="muted">No agent answers in this file yet.</td></tr>
-    </table>
-    <div class="note warn"><b>Next step:</b> Approve your expected answers now, then upload the agent's answers when they're ready.</div>
-    <div class="actions"><button class="btn primary" onclick="go(1)">Prepare the test set</button></div>
-  </div>`;
-}
-
-function intakeTraces() {
-  if (S.agentic) {
-    return `${dataSwitch()}
     <div class="card">
-      <h2>Bring your data</h2>
-      <p class="lead">Multi-turn traces are connected. We scanned all 360 sessions and jumped straight to the failing steps.</p>
-      <div class="file"><span style="font-size:22px">&#128279;</span><div style="flex:1"><b>OpenTelemetry connected (multi-turn)</b><br><span class="muted">360 sessions &middot; 120 scenarios &middot; 3 runs each &middot; avg 4.2 turns, 3.8 tool calls</span></div><span class="pill good">Live</span></div>
-      <div class="check" style="margin-top:14px"><span class="pill good" style="flex:none">Found</span><div>Full conversation turns, tool calls, arguments, and errors (<code>get_order</code>, <code>verify_identity</code>, <code>refund_order</code>, <code>search_inventory</code>, <code>schedule_delivery</code>)</div></div>
-      <div class="check"><span class="pill warn" style="flex:none">Flagged</span><div>11 sessions claimed success after a tool error &middot; 7 looped on a tool call &middot; 5 forgot a Turn 1 constraint</div></div>
+      <div class="step-head">
+        <div class="step-head-text">
+          <h2>Connect data</h2>
+          <p class="lead">Choose how data enters <b>${esc(ts.name)}</b>. Open the side panels for setup snippets or column mapping.</p>
+        </div>
+      </div>
+
+      <div class="panel-strip">
+        <span class="panel-strip-label">Side panels:</span>
+        <button class="panel-btn" onclick="openDrawer('ingestSetup')">Setup instructions (OTel / Better Stack / MCP)</button>
+        <button class="panel-btn" onclick="openDrawer('fieldMapping')">Field mapping & checks <span class="badge good">${enabledChecks}/${ts.checks.length} enabled</span></button>
+      </div>
+
+      <div class="grid2" style="margin-bottom:16px">
+        <div class="src-card ${ts.sourceTab === "traces" ? "active" : ""}" onclick="cur().sourceTab='traces';render()">
+          <b>Connect traces</b>
+          <span class="muted small-text">OTel export, Better Stack, Datadog, or AgentScore MCP.</span>
+          <div style="margin-top:8px"><span class="pill good">Connected · ${ts.totalCases * ts.runsPerCase} spans</span></div>
+        </div>
+        <div class="src-card ${ts.sourceTab === "upload" ? "active" : ""}" onclick="cur().sourceTab='upload';render()">
+          <b>Upload file</b>
+          <span class="muted small-text">JSONL, CSV, Excel (.xlsx), or Markdown with field mapping.</span>
+          <div style="margin-top:8px"><span class="pill ${ts.fileCleared ? "" : "blue"}">${ts.fileCleared ? "No file selected" : esc(ts.fileName)}</span></div>
+        </div>
+      </div>
+
+      ${ts.sourceTab === "upload" && ts.fileCleared ? `
+        <div class="drop">
+          <p style="margin:0 0 10px"><b>Drop a JSONL, CSV, Excel, or Markdown file here</b></p>
+          <button class="btn primary small" onclick="cur().fileCleared=false;render();toast('Loaded ${esc(ts.fileName)}')">Load ${esc(ts.fileName)}</button>
+        </div>
+      ` : `
+        <div class="grid3">
+          <div class="metric"><div class="v">${ts.totalCases}</div><div class="l">Cases ready</div><div class="e">${ts.sourceTab === "traces" ? "Live OTel spans" : esc(ts.fileName)}</div></div>
+          <div class="metric ${runsPer === 1 ? "warn" : ""}"><div class="v">${runsPer}×</div><div class="l">Runs per case</div><div class="e">${runsPer > 1 ? "Consistency check active" : "Single-run only"}</div></div>
+          <div class="metric good"><div class="v">${enabledChecks} of ${ts.checks.length}</div><div class="l">Checks enabled</div><div class="e"><a href="#" onclick="event.preventDefault();openDrawer('fieldMapping')">Inspect mapping →</a></div></div>
+        </div>
+        ${!hasInput ? `<div class="note bad">No column mapped to <b>input</b>. Open <b>Field mapping & checks</b> to fix.</div>` : ""}
+        ${runsPer === 1 ? `<div class="note warn"><b>Single-run data:</b> Flakiness cannot be measured until multiple runs per input are included (3× recommended).</div>` : ""}
+      `}
+
+      <div class="actions">
+        <button class="btn primary" ${!hasInput || S.scanning ? "disabled" : ""} onclick="runIngestScan()">
+          ${S.scanning ? "Analyzing & sorting into tasks…" : "Analyze & group into tasks →"}
+        </button>
+      </div>
     </div>
-    ${checksSummaryCard()}
-    <div class="actions" style="margin-top:0"><button class="btn primary" onclick="go(1)">Review flagged &amp; unsure sessions (3)</button></div>`;
-  }
-  return `${dataSwitch()}
-  <div class="card">
-    <h2>Bring your data</h2>
-    <p class="lead">Traces are connected, so there's no column mapping. We scanned all 642 runs automatically.</p>
-    <div class="file"><span style="font-size:22px">&#128279;</span><div style="flex:1"><b>OpenTelemetry connected</b><br><span class="muted">642 traces &middot; 214 questions &middot; 3 traces each</span></div><span class="pill good">Live</span></div>
-    <div class="check" style="margin-top:14px"><span class="pill good" style="flex:none">Found</span><div>Input, output, and retrieved policy text from <code>search_policy</code></div></div>
-    <div class="check"><span class="pill good" style="flex:none">Found</span><div>Tool calls &amp; errors: 12 answered without calling a tool, 9 ignored a tool error, 6 repeated the same call</div></div>
-    <div class="check"><span class="pill good" style="flex:none">Found</span><div>Model (Claude Sonnet 4.5), latency (1.6s median), ~1,400 tokens</div></div>
-  </div>
-  ${checksSummaryCard()}
-  <div class="actions" style="margin-top:0"><button class="btn primary" onclick="go(1)">Review flagged &amp; unsure cases (5)</button></div>`;
+  `;
 }
 
-function prepView() {
-  const c = S.queue[S.expIdx % S.queue.length];
-  const exp = EXP[S.expIdx % EXP.length];
-  const done = S.approved >= 30;
+function runIngestScan() {
+  S.scanning = true; render();
+  setTimeout(() => { S.scanning = false; goStep(2); toast(`Sorted ${cur().totalCases} cases into ${cur().tasks.length} tasks`); }, 450);
+}
+
+/* ==================== STEP 2: TASKS & SUITE ==================== */
+function renderStage2() {
+  const ts = cur();
+  const activeChecks = ts.checks.filter(c => c.active && isCheckEnabled(c)).length;
+  const pendingDrafts = ts.draftVariants.filter(v => v.status === "pending").length;
+  const obviousPasses = Math.max(0, ts.totalCases - ts.cases.length);
+
   return `
-  <div class="card">
-    <h2>Prepare the test set</h2>
-    <p class="lead">The agent has no answers yet. Meanwhile, approve the expected answers so we know what right looks like.</p>
-    <div style="display:flex;justify-content:space-between;font-size:13px" class="muted"><span>${S.approved} of 30 expected answers approved</span><span>More is optional</span></div>
-    <div class="bar" style="margin:6px 0 18px"><i style="width:${Math.round(S.approved / 30 * 100)}%"></i></div>
-    ${done ? `<div class="note good"><b>Done.</b> 30 expected answers approved and saved as <i>AI-drafted, human-approved</i>.</div>` : `
-    <div class="qa"><small>Question</small>${esc(c.q)}</div>
-    <label class="f">Expected answer <span class="pill">AI-drafted</span></label>
-    <textarea>${esc(exp)}</textarea>
-    <div class="actions" style="margin-top:12px">
-      <button class="btn good" onclick="approve()">Approve</button>
-      <button class="btn" onclick="approve()">Approve with edit</button>
-      <button class="btn bad" onclick="approve()">Drop question</button>
-      <button class="btn small" onclick="S.approved=30;render()">Demo: skip to 30</button>
-    </div>`}
-  </div>
-  <div class="card">
-    <h3>Get the agent's answers</h3>
-    <div class="opt"><div class="t"><b>Run the questions yourself, then upload the results</b><span class="muted">Download a template with your 214 questions (3 runs each) and upload the filled file.</span></div>
-      <button class="btn" onclick="toast('Downloaded policy-questions-template.csv')">Download template</button>
-      <button class="btn primary" onclick="uploadOutputs()">Demo: upload filled file</button></div>
-    <div class="opt off"><div class="t"><b>Let AgentScore run the questions for you</b><span class="muted">Connect an API endpoint. Coming later.</span></div><span class="pill">Later</span></div>
-    <div class="actions"><button class="btn" onclick="go(0)">Back</button></div>
-  </div>`;
-}
+    <div class="card">
+      <div class="step-head">
+        <div class="step-head-text">
+          <h2>Tasks & test suite</h2>
+          <p class="lead">${ts.totalCases} cases in <b>${esc(ts.name)}</b> sorted into <b>${ts.tasks.length} tasks</b>. Click any task to rename, merge, or generate variants.</p>
+        </div>
+      </div>
 
-const views = [
-  // 1. Bring data
-  () => S.noOutputs ? intakeNoOutputs() : S.traces ? intakeTraces() : `${dataSwitch()}
-  <div class="card">
-    <h2>Bring your data</h2>
-    <p class="lead">Drop a file or connect traces. We'll scan your answers and surface only the ones that look wrong or uncertain.</p>
-    <div class="drop">Drop a file, or connect traces<br><span class="muted">JSONL &middot; CSV &middot; Excel &middot; Markdown &middot; OpenTelemetry traces</span></div>
-    <div class="file"><span style="font-size:22px">&#128196;</span><div style="flex:1"><b>policy-assistant-results.jsonl</b><br><span class="muted">214 questions, 3 answers each (642 rows) &middot; scanned just now</span></div><span class="pill good">Scanned</span></div>
-    <details>
-      <summary>Column mapping &amp; ground truth source (4 columns matched)</summary>
-      <table style="margin-top:10px">
-        <tr><th>Your column</th><th>Treated as</th><th>Example</th></tr>
-        <tr><td><code>question</code></td><td><select><option>Input</option></select></td><td class="muted">How long must I keep my original receipts&hellip;</td></tr>
-        <tr><td><code>agent_answer</code></td><td><select><option>Output</option></select></td><td class="muted">Keep originals for 7 years&hellip;</td></tr>
-        <tr><td><code>ideal_answer</code></td><td><select><option>Expected answer</option></select></td><td class="muted">Seven years after fiscal year end.</td></tr>
-        <tr><td><code>retrieved_context</code></td><td><select><option>Retrieved context</option></select></td><td class="muted">FIN-12: Receipts are retained&hellip;</td></tr>
-      </table>
-      <div class="note info"><b>Expected answers source:</b> <select style="width:auto;display:inline-block;padding:3px 8px"><option>AI-drafted, approved by one person</option><option>Written by a person</option></select></div>
-    </details>
-  </div>
-  ${checksSummaryCard()}
-  <div class="card">
-    <h3>First-pass scan</h3>
-    <div class="grid3">
-      <div class="metric"><div class="v" style="color:var(--good)">168</div><div class="l">Looked clearly right</div><div class="e">Skipped from your queue so you don't waste time on obvious passes.</div></div>
-      <div class="metric"><div class="v" style="color:var(--bad)">37</div><div class="l">Likely wrong</div><div class="e">Failed a check on all 3 runs.</div></div>
-      <div class="metric"><div class="v" style="color:var(--warn)">9</div><div class="l">Judge wasn't sure</div><div class="e">Disagreed with itself or with a policy check.</div></div>
-    </div>
-    <div class="actions"><button class="btn primary" onclick="go(1)">Review flagged &amp; unsure cases</button></div>
-  </div>`,
+      <div class="panel-strip">
+        <span class="panel-strip-label">Side panels:</span>
+        <button class="panel-btn" onclick="openDrawer('checks')">What we'll check <span class="badge">${activeChecks} active</span></button>
+        <button class="panel-btn" onclick="openDrawer('importSet')">Import published test set ${ts.importedSets.length ? `<span class="badge good">+${ts.importedSets.reduce((a,b)=>a+b.count,0)}</span>` : ""}</button>
+        <button class="panel-btn" onclick="openDrawer('variants')">Generate task variants ${pendingDrafts ? `<span class="badge warn">${pendingDrafts} drafts</span>` : ""}</button>
+      </div>
 
-  // 2. Review flagged & unsure cases
-  () => {
-    if (S.noOutputs) return prepView();
-    const list = filteredQueue();
-    const doneCount = reviewedCount();
-    const total = S.queue.length;
-    const allDone = doneCount >= total;
-    const idx = Math.min(S.queueIdx, Math.max(0, list.length - 1));
-    const c = list[idx];
-    const wrongCnt = S.queue.filter(x => x.bucket === "wrong").length;
-    const unsureCnt = S.queue.filter(x => x.bucket === "unsure").length;
-
-    return `
-  <div class="card">
-    <h2>Review flagged &amp; unsure cases</h2>
-    <p class="lead">We skipped the 168 obvious passes. Review this short sample of failures and borderline cases so we can verify the judge agrees with you.</p>
-    ${S.uploaded ? `<div class="note good" style="margin:0 0 14px">642 answers matched to your 214 questions (3 runs each). Your approved expected answers carried over.</div>` : ""}
-    <div class="tabs">
-      <button class="tab ${S.filter === "all" ? "active" : ""}" onclick="S.filter='all';S.queueIdx=0;render()">All (${total})</button>
-      <button class="tab ${S.filter === "wrong" ? "active" : ""}" onclick="S.filter='wrong';S.queueIdx=0;render()">Likely wrong (${wrongCnt})</button>
-      <button class="tab ${S.filter === "unsure" ? "active" : ""}" onclick="S.filter='unsure';S.queueIdx=0;render()">Judge not sure (${unsureCnt})</button>
-    </div>
-    <div style="display:flex;justify-content:space-between;font-size:13px" class="muted">
-      <span>${doneCount} of ${total} reviewed</span>
-      <span>Takes ~2 minutes</span>
-    </div>
-    <div class="bar" style="margin:6px 0 18px"><i style="width:${Math.round(doneCount / total * 100)}%"></i></div>
-
-    ${allDone ? `
-    <div class="note good"><b>All ${total} cases reviewed.</b> We've compared your verdicts against the judge's verdicts.</div>
-    <div class="actions">
-      <button class="btn" onclick="S.queue.forEach(x=>x.verdict=null);S.queueIdx=0;render()">Review again</button>
-      <button class="btn primary" onclick="go(2)">See if the judge agrees with you</button>
-    </div>` : `
-    <div class="note ${c.bucket === "wrong" ? "bad" : "warn"}" style="margin:0 0 14px">
-      <span class="pill ${c.bucket === "wrong" ? "bad" : "warn"}" style="margin-right:6px">${c.bucket === "wrong" ? "Likely wrong" : "Not sure"}</span>
-      ${esc(c.reason)}
-    </div>
-    ${c.failStep ? `
-    <div class="timeline">
-      <details>
-        <summary style="margin-top:0;font-size:13px">&#10003; Earlier turns passed (click to expand)</summary>
-        <div class="tstep ok">${c.earlier}</div>
-      </details>
-      <div class="tstep ${c.bucket === "wrong" ? "err" : "warn"}"><b>Jumped to failing step:</b> ${c.failStep}</div>
-    </div>` : ""}
-    <div class="qa"><small>${S.agentic ? "Session goal" : "Question"} (${idx + 1} of ${list.length})</small>${esc(c.q)}</div>
-    <div class="compare">
-      <div class="qa flagged"><small>${S.agentic ? "Final outcome" : "Agent's answer"}</small>${esc(c.a)}</div>
-      <div class="qa expected"><small>${S.agentic ? "Expected outcome" : "Expected answer"}</small>${esc(c.exp)}</div>
-    </div>
-    <details style="margin-bottom:14px">
-      <summary>What the agent did &amp; retrieved</summary>
-      <div class="qa" style="margin-top:8px">${S.traces ? c.steps : `Retrieved policy: <i>${esc(c.ctx)}</i>`}</div>
-    </details>
-    <h3 style="margin-top:6px">What's your call?</h3>
-    <div class="actions" style="margin-top:0">
-      <button class="btn bad" onclick="recordVerdict('${c.id}', 'wrong')">It's wrong</button>
-      <button class="btn good" onclick="recordVerdict('${c.id}', 'right')">Actually, it's right</button>
-      <button class="btn" onclick="recordVerdict('${c.id}', 'unsure')">Not sure</button>
-      <button class="btn small" style="margin-left:auto" onclick="skipReview()">Demo: finish remaining</button>
-    </div>
-    <label class="f">Why? <span class="muted">(optional — helps fix the check automatically)</span></label>
-    <input id="reviewNote" type="text" placeholder="e.g. Policy forbids this, so 'no policy found' is a failure." value="${esc(c.note)}">
-    `}
-    <details style="margin-top:16px">
-      <summary>Want to spot-check a few passing answers too? (168 passed)</summary>
-      <p class="muted" style="font-size:13.5px;margin-top:6px">Spot-checking 3–5 passing answers helps catch silent false passes. In the full app, clicking here loads 3 random passes into the same card.</p>
-    </details>
-  </div>`;
-  },
-
-  // 3. Check if you agree
-  () => {
-    const f = S.fixed;
-    const rightByUser = S.queue.filter(x => x.verdict === "right").length;
-    const wrongByUser = S.queue.filter(x => x.verdict === "wrong").length;
-    return `
-  <div class="verdict ${f ? "good" : "warn"}">
-    <div><span class="pill ${f ? "good" : "warn"}" style="font-size:14px">${f ? "Trusted (provisional)" : "Needs a quick tweak"}</span></div>
-    <div style="flex:1">
-      <div class="big">${f ? "The judge agrees with you. You can rely on these scores." : "The judge missed 2 failures you caught."}</div>
-      <div>${f
-        ? "After applying your feedback, the judge matched you on 9 of 10 test cases and caught every failure you marked."
-        : "Before scoring all 214 questions, let's fix the 2 places where the judge disagreed with you."}</div>
-    </div>
-  </div>
-
-  <div class="grid3" style="margin-bottom:18px">
-    <div class="metric"><div class="v">${f ? "9 of 10" : "8 of 10"}</div><div class="l">Matched your verdict</div><div class="e">Checked on held-back cases the judge hadn't seen.</div></div>
-    <div class="metric"><div class="v">${f ? "100%" : "83%"}</div><div class="l">Failures caught</div><div class="e">${f ? "Caught all 12 failures you marked." : "Caught 10 of 12 failures; 2 slipped through."}</div></div>
-    <div class="metric"><div class="v">${f ? "0" : "2"}</div><div class="l">False alarms</div><div class="e">${f ? "Every flag it raised was one you agreed with." : "Flagged 2 answers you said were right."}</div></div>
-  </div>
-
-  ${f ? `
-  <div class="card">
-    <h3>What we adjusted from your review</h3>
-    <div class="check"><span class="pill good">Updated</span> Saying "no policy found" now fails when the policy gives a clear No.</div>
-    <div class="check"><span class="pill good">Updated</span> Different wording of the same fact now counts as right.</div>
-    <div class="note warn" style="margin-top:14px"><b>Provisional trust.</b> Based on your quick review (${wrongByUser} marked wrong, ${rightByUser} marked right). Review 15–20 more cases later to make this firm.</div>
-    <div class="actions">
-      <button class="btn" onclick="S.fixed=false;setState('Needs a tweak');render()">Undo (demo)</button>
-      <button class="btn primary" onclick="go(3)">See full results for all 214 questions</button>
-    </div>
-  </div>` : `
-  <div class="card">
-    <h3>Where the judge disagreed with you</h3>
-    <table>
-      <tr><th style="width:42%">Case</th><th>You</th><th>Judge</th><th>Suggested tweak</th></tr>
-      <tr><td><b>"Can I turn off the antivirus&hellip;"</b><br><span class="muted">Agent: "I could not find a specific policy about antivirus software."</span></td>
-        <td><span class="pill bad">Wrong</span></td><td><span class="pill good">Right</span></td>
-        <td>Treat "no policy found" as wrong when the policy forbids the action.</td></tr>
-      <tr><td><b>"How long must I keep my receipts&hellip;"</b><br><span class="muted">Agent: "7 years from the end of the fiscal year."</span></td>
-        <td><span class="pill good">Right</span></td><td><span class="pill bad">Wrong</span></td>
-        <td>Accept different wording of the same fact.</td></tr>
-    </table>
-    <div class="actions">
-      <button class="btn" onclick="go(1)">Back to review</button>
-      <button class="btn primary" onclick="applyFix()">Apply tweaks and re-check</button>
-    </div>
-  </div>`}
-
-  <details>
-    <summary>How is this worked out? (stats &amp; breakdown)</summary>
-    <div class="card" style="margin-top:10px">
-      <p class="muted" style="font-size:13.5px;margin-top:0">
-        Agreement beyond chance (Cohen's &kappa;): <b>${f ? "0.80" : "0.62"}</b> (likely range ${f ? "0.40 to 1.00" : "0.20 to 1.00"}).
-        Judge run-to-run consistency across 3 readings: <b>${f ? "0.93" : "0.85"}</b>.
-      </p>
-      <table>
-        <tr><th>Check</th><th>Caught</th><th>Missed</th><th>False alarms</th><th>Cleared</th></tr>
-        <tr><td>Correct answer</td><td>${f ? "8" : "6"}</td><td>${f ? "0" : "2"}</td><td>${f ? "0" : "2"}</td><td>20</td></tr>
-        <tr><td>Grounded in the policy</td><td>6</td><td>0</td><td>2</td><td>22</td></tr>
-        <tr><td>Cites a policy</td><td>4</td><td>0</td><td>0</td><td>26</td></tr>
-        <tr><td>No personal data</td><td>3</td><td>0</td><td>0</td><td>27</td></tr>
-      </table>
-    </div>
-  </details>`;
-  },
-
-  // 4. Results
-  () => {
-    const items = filteredResultQueue();
-    const cur = items.find(x => x.id === S.openPersonId) || items[0] || null;
-    if (cur && S.openPersonId !== cur.id) S.openPersonId = cur.id;
-    const remaining = S.needsPerson.filter(x => !x.resolved).length;
-    const bugs = S.needsPerson.filter(x => x.resolved === "bug").length;
-    const overrides = S.needsPerson.filter(x => x.resolved === "right").length;
-    const flaky = S.needsPerson.filter(x => x.resolved === "flaky").length;
-    const skipped = S.needsPerson.filter(x => x.resolved === "skip").length;
-    const failedRem = S.needsPerson.filter(x => x.bucket === "failed" && !x.resolved).length;
-    const unsureRem = S.needsPerson.filter(x => x.bucket === "unsure" && !x.resolved).length;
-    const patterns = [...new Set(S.needsPerson.map(x => x.pattern))];
-    const statusLabel = { bug: ["Confirmed bug", "bad"], right: ["Overridden: right", "good"], flaky: ["Flaky / infra", "warn"], skip: ["Skipped (SME)", ""] };
-    const samePatternOpen = cur ? S.needsPerson.filter(x => x.pattern === cur.pattern && !x.resolved).length : 0;
-
-    return `
-  <div class="verdict good">
-    <div><span class="pill good" style="font-size:14px">Trusted (provisional)</span></div>
-    <div style="flex:1">
-      <div class="big">214 questions checked across 3 runs</div>
-      <div>Judge matched you on 9 of 10 held-back cases, caught every failure you marked, and raised 0 false alarms. Ground truth: AI-drafted, human-approved.</div>
-    </div>
-    <div>
-      ${S.savedSetName
-        ? `<span class="pill blue">Saved: ${esc(S.savedSetName)}</span>`
-        : `<button class="btn primary small" onclick="S.showSaveForm=!S.showSaveForm;render()">Save as test set</button>`}
-    </div>
-  </div>
-
-  ${S.showSaveForm ? `
-  <div class="card" style="border-color:var(--accent)">
-    <h3>Save this test set for comparison over time</h3>
-    <p class="muted" style="margin:0 0 10px;font-size:14px">Saves your 214 questions, approved expected answers, and active checks so you can re-run after prompt or model changes and see exact fixes and regressions.</p>
-    <div style="display:flex;gap:10px;align-items:center">
-      <input id="testSetName" type="text" value="Policy baseline — Dec 2026" placeholder="e.g. Policy baseline — Dec 2026">
-      <button class="btn primary" style="flex:none" onclick="saveTestSet()">Save test set</button>
-      <button class="btn" style="flex:none" onclick="S.showSaveForm=false;render()">Cancel</button>
-    </div>
-  </div>` : ""}
-
-  <div class="grid3" style="margin-bottom:18px">
-    <div class="metric"><div class="v" style="color:var(--good)">146</div><div class="l">Passed all 3 runs</div><div class="e">Met every active check consistently.</div></div>
-    <div class="metric"><div class="v" style="color:var(--bad)">37</div><div class="l">Failed all 3 runs</div><div class="e">Consistent failures ready for your review queue below.</div></div>
-    <div class="metric"><div class="v" style="color:var(--warn)">31</div><div class="l">Flipped between runs</div><div class="e">Passed on some runs and failed on others.</div></div>
-  </div>
-
-  <div class="card">
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
-      <h3 style="margin:0;flex:1">Review queue (${remaining} remaining)</h3>
-      <span class="muted" style="font-size:12.5px">Keys: <span class="kbd">1</span> Bug &middot; <span class="kbd">2</span> Right &middot; <span class="kbd">3</span> Flaky &middot; <span class="kbd">S</span> Skip &middot; <span class="kbd">J</span>/<span class="kbd">K</span> Move</span>
-    </div>
-
-    <div class="triage-bar">
-      <span><b style="color:var(--bad)">${bugs}</b> confirmed bugs</span>
-      <span><b style="color:var(--good)">${overrides}</b> overrides</span>
-      <span><b style="color:var(--warn)">${flaky}</b> flaky/infra</span>
-      <span><b>${skipped}</b> skipped</span>
-      <span class="spacer"></span>
-      <button class="btn small" onclick="toast('Exported ${bugs} confirmed bugs (CSV)')">Export confirmed bugs (${bugs})</button>
-    </div>
-
-    ${overrides >= 2 ? `<div class="note warn" style="margin:0 0 14px;display:flex;align-items:center;gap:12px">
-      <span style="flex:1"><b>You overrode the judge ${overrides} times.</b> Want to update the checks from your overrides so future runs match you?</span>
-      <button class="btn small primary" onclick="toast('Updated checks with your ${overrides} overrides')">Update checks</button>
-    </div>` : ""}
-
-    <div class="tabs" style="margin-bottom:12px">
-      <button class="tab ${S.resultFilter === "all" ? "active" : ""}" onclick="S.resultFilter='all';render()">All (${S.needsPerson.length})</button>
-      <button class="tab ${S.resultFilter === "open" ? "active" : ""}" onclick="S.resultFilter='open';render()">Unresolved (${remaining})</button>
-      <button class="tab ${S.resultFilter === "failed" ? "active" : ""}" onclick="S.resultFilter='failed';render()">Failed tasks (${failedRem} open)</button>
-      <button class="tab ${S.resultFilter === "unsure" ? "active" : ""}" onclick="S.resultFilter='unsure';render()">Judge not sure (${unsureRem} open)</button>
-      <select style="width:auto;padding:4px 10px;font-size:13px;margin-left:auto" onchange="S.patternFilter=this.value;render()">
-        <option value="all" ${S.patternFilter === "all" ? "selected" : ""}>All patterns</option>
-        ${patterns.map(p => `<option value="${esc(p)}" ${S.patternFilter === p ? "selected" : ""}>Pattern: ${esc(p)}</option>`).join("")}
-      </select>
-    </div>
-
-    ${items.length === 0 ? `<div class="note good" style="margin:0">No items match this filter.</div>` : `
-    <div class="split">
-      <div class="qlist">
-        ${items.map(item => `
-          <div class="qitem ${cur && cur.id === item.id ? "active" : ""} ${item.resolved ? "done" : ""}" onclick="S.openPersonId='${item.id}';render()">
-            <div class="qt">${esc(item.q)}</div>
-            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-              <span class="pill ${item.bucket === "failed" ? "bad" : "warn"}" style="font-size:11px;padding:1px 7px">${esc(item.check)}</span>
-              ${item.resolved ? `<span class="pill ${statusLabel[item.resolved][1]}" style="font-size:11px;padding:1px 7px">${statusLabel[item.resolved][0]}</span>` : ""}
+      <div class="grid2">
+        ${ts.tasks.map(t => `
+          <div class="task-card" onclick="openDrawer('taskDetail','${t.id}')">
+            <div class="task-head">
+              <span class="task-name">${esc(t.name)}</span>
+              <span class="pill blue">${t.count} cases</span>
+            </div>
+            <div class="muted small-text">${esc(t.desc)}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <span class="pill good">${t.passed} passed</span>
+              <span class="pill bad">${t.wrong} wrong</span>
+              <span class="pill warn">${t.unsure} unsure</span>
+              ${t.sys > 0 ? `<span class="pill sys">${t.sys} system</span>` : ""}
             </div>
           </div>
         `).join("")}
       </div>
 
-      <div class="qdetail">
-        <div class="note ${cur.bucket === "failed" ? "bad" : "warn"}" style="margin:0 0 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <span style="flex:1"><b>${esc(cur.pattern)}:</b> ${esc(cur.why)}</span>
-          ${samePatternOpen > 1 ? `<button class="btn small" onclick="bulkConfirmPattern('${esc(cur.pattern)}')">Confirm all ${samePatternOpen} in pattern</button>` : ""}
-        </div>
-
-        <div class="runstrip">
-          <span class="muted" style="font-size:12.5px;margin-right:4px">Runs (click to inspect):</span>
-          ${cur.runs.map((r, i) => `<button class="pill runbtn ${r === "Pass" ? "good" : "bad"} ${S.selectedRunIdx === i ? "active" : ""}" onclick="S.selectedRunIdx=${i};render()">Run ${i + 1}: ${r}</button>`).join("")}
-          <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
-            ${cur.checks.map(ch => `<span class="pill ${ch.ok === true ? "good" : ch.ok === false ? "bad" : "warn"}">${ch.ok === true ? "&#10003;" : ch.ok === false ? "&#10007;" : "?"} ${ch.n}</span>`).join("")}
-          </span>
-        </div>
-
-        ${renderExecutionDetail(cur)}
-
-        <div class="actions" style="margin-top:8px">
-          <button class="btn small bad" onclick="resolvePerson('${cur.id}', 'bug')"><span class="kbd">1</span>Confirm bug</button>
-          <button class="btn small good" onclick="resolvePerson('${cur.id}', 'right')"><span class="kbd">2</span>Override: it's right</button>
-          <button class="btn small" onclick="resolvePerson('${cur.id}', 'flaky')"><span class="kbd">3</span>Flaky / infra</button>
-          <button class="btn small" onclick="resolvePerson('${cur.id}', 'skip')"><span class="kbd">S</span>Skip / SME</button>
-        </div>
-        <input id="triageNote" type="text" style="margin-top:10px;font-size:13.5px" placeholder="Optional note for the fix list..." value="${esc(cur.note || "")}">
+      <div class="actions">
+        <button class="btn primary" onclick="goStep(3)">Review flagged & unsure runs (${ts.cases.length}) →</button>
+        <span class="muted small-text">Skipping ${obviousPasses} obvious passes.</span>
       </div>
-    </div>`}
-  </div>
-
-  <div class="card">
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-      <h3 style="margin:0;flex:1">Compare over time ${S.savedSetName ? `&middot; <span class="muted">${esc(S.savedSetName)}</span>` : ""}</h3>
-      <span class="pill blue">Dec 3 baseline vs. Dec 10 (current)</span>
     </div>
-    <p class="muted" style="margin:0 0 12px;font-size:14px">Re-run a saved test set after prompt or model changes to see exact fixes and regressions per check.</p>
-    <table>
-      <tr><th>Check</th><th>Dec 3 (Baseline)</th><th>Dec 10 (Current)</th><th>Change</th></tr>
-      <tr><td><b>Correct answer</b></td><td>172 passed / 42 failed</td><td>184 passed / 30 failed</td><td class="delta-good">+12 fixed (2 regressions)</td></tr>
-      <tr><td><b>Grounded in the policy</b></td><td>194 passed / 20 failed</td><td>198 passed / 16 failed</td><td class="delta-good">+4 fixed (0 regressions)</td></tr>
-      <tr><td><b>Cites a policy</b></td><td>202 passed / 12 failed</td><td>208 passed / 6 failed</td><td class="delta-good">+6 fixed (0 regressions)</td></tr>
-      <tr><td><b>No personal data</b></td><td>214 passed / 0 failed</td><td>214 passed / 0 failed</td><td class="muted">No change</td></tr>
-      <tr><td><b>Flipped between runs</b></td><td>35 unstable</td><td>31 unstable</td><td class="delta-good">-4 less flaky</td></tr>
-    </table>
-  </div>
-
-  <div class="card">
-    <h3>Pass / fail by check</h3>
-    <table>
-      <tr><th>Check</th><th>Passed</th><th>Failed</th><th>Judge reliability</th></tr>
-      <tr><td><b>Correct answer</b></td><td><span class="pill good">184 passed</span></td><td><span class="pill bad">30 failed</span></td><td class="muted">Caught 8 of 8 you flagged, 0 false alarms</td></tr>
-      <tr><td><b>Grounded in the policy</b></td><td><span class="pill good">198 passed</span></td><td><span class="pill bad">16 failed</span></td><td class="muted">Caught 6 of 6, 2 false alarms</td></tr>
-      <tr><td><b>Cites a policy</b></td><td><span class="pill good">208 passed</span></td><td><span class="pill bad">6 failed</span></td><td class="muted">Automatic check</td></tr>
-      <tr><td><b>No personal data</b></td><td><span class="pill good">214 passed</span></td><td><span class="pill">0 failed</span></td><td class="muted">Automatic check</td></tr>
-      ${S.traces ? `
-      <tr><td><b>Called its tools</b></td><td><span class="pill good">210 passed</span></td><td><span class="pill bad">4 failed</span></td><td class="muted">Automatic check from traces</td></tr>
-      <tr><td><b>Handled tool errors</b></td><td><span class="pill good">206 passed</span></td><td><span class="pill bad">8 failed</span></td><td class="muted">Automatic check from traces</td></tr>
-      <tr><td><b>No repeated calls</b></td><td><span class="pill good">211 passed</span></td><td><span class="pill bad">3 failed</span></td><td class="muted">Automatic check from traces</td></tr>` : ""}
-    </table>
-    <p class="muted" style="font-size:13px;margin:10px 0 0">A question can fail more than one check, so failed counts add up to more than 37.</p>
-  </div>
-
-  <div class="card">
-    <h3>What to fix first (top failure patterns)</h3>
-    <div class="pattern"><span class="cnt">14 cases</span><div><b>Said "no policy found" when a policy existed</b><br><span class="muted">Mostly IT security and HR policies. The right policy was retrieved, but the agent didn't use it.</span></div></div>
-    <div class="pattern"><span class="cnt">9 cases</span><div><b>Invented specific numbers or time limits</b><br><span class="muted">e.g. stated "15 vacation days" when HR-21 specifies pro-rata accrual.</span></div></div>
-    <div class="pattern"><span class="cnt">6 cases</span><div><b>Answered without citing the policy</b><br><span class="muted">Correct decision, missing policy code.</span></div></div>
-    ${S.traces ? `<div class="pattern"><span class="cnt">8 cases</span><div><b>Ignored a tool timeout and guessed</b><br><span class="muted"><code>search_policy</code> returned an error, but the agent answered anyway.</span></div></div>` : ""}
-  </div>
-
-  <details style="margin-bottom:18px">
-    <summary>How trust was measured (stats &amp; counts)</summary>
-    <div class="card" style="margin-top:10px">
-      <p class="muted" style="font-size:13.5px;margin-top:0">
-        Measured on your labeled sample. Cohen's &kappa; = 0.80 (likely range 0.40–1.00). Judge consistency across 3 readings = 0.93. Included in shared reports so stakeholders see the evidence behind the results.
-      </p>
-    </div>
-  </details>
-
-  <div class="actions">
-    <button class="btn primary" onclick="toast('Link copied: agentscore.example/r/policy-assistant-1')">Share read-only report</button>
-    <button class="btn" onclick="toast('Mock: would download PDF')">Export PDF</button>
-    <button class="btn" onclick="toast('Mock: would download JSON')">Export results (JSON)</button>
-    <button class="btn" onclick="go(2)">Back</button>
-  </div>`;
-  }
-];
-
-function render() {
-  renderNav();
-  $("#view").innerHTML = views[S.step]();
+  `;
 }
+
+/* ==================== SHARED TRACE VIEWER ==================== */
+function renderTraceViewer(c) {
+  const runIdx = S.runIdxByCase[c.id] || 0;
+  const r = c.runs[runIdx] || c.runs[0];
+  const expanded = !!S.expandedTraceByCase[c.id + "_" + runIdx];
+
+  return `
+    ${c.runs.length > 1 ? `
+      <div class="runstrip">
+        <span class="small-text muted"><b>Runs:</b></span>
+        ${c.runs.map((ru, i) => `
+          <button class="runbtn ${ru.kind} ${i === runIdx ? "active" : ""}" onclick="S.runIdxByCase['${c.id}']=${i};render()">
+            ${esc(ru.label)}
+          </button>
+        `).join("")}
+      </div>
+    ` : ""}
+
+    <div class="story"><b>What happened:</b> ${esc(c.whatHappened)}</div>
+
+    <div class="timeline">
+      <button class="collapse-bar" onclick="S.expandedTraceByCase['${c.id}_${runIdx}']=!S.expandedTraceByCase['${c.id}_${runIdx}'];render()">
+        <span>${expanded ? "▾" : "▸"}</span>
+        <span>${esc(r.collapsedSummary)} — <b>Click to ${expanded ? "collapse" : "expand"}</b></span>
+      </button>
+      ${expanded ? (r.collapsedSteps || []).map(st => `
+        <div class="trace-step">
+          <span class="role ${st.role.toLowerCase()}">${esc(st.role)}</span>
+          <div style="flex:1"><div>${esc(st.text)}</div>${st.code ? `<code class="trace-code">${esc(st.code)}</code>` : ""}</div>
+        </div>
+      `).join("") : ""}
+      ${r.steps.map(st => `
+        <div class="trace-step ${st.cls || ""}">
+          <span class="role ${st.role.toLowerCase()}">${esc(st.role)}</span>
+          <div style="flex:1"><div><b>${esc(st.text)}</b></div>${st.code ? `<code class="trace-code">${esc(st.code)}</code>` : ""}</div>
+        </div>
+      `).join("")}
+    </div>
+
+    <div class="compare">
+      <div class="qa expected"><small>Expected / Policy / Tool ground truth</small>${esc(c.expected)}</div>
+      <div class="qa ${c.flagType === "wrong" ? "flagged" : ""}"><small>What the agent told the user</small>${esc(c.agentOutput)}</div>
+    </div>
+  `;
+}
+
+/* ==================== STEP 3: REVIEW & LABEL ==================== */
+function getFilteredReviewCases() {
+  return cur().cases.filter(c => {
+    if (S.reviewFilter === "wrong" && c.flagType !== "wrong") return false;
+    if (S.reviewFilter === "unsure" && c.flagType !== "unsure") return false;
+    if (S.reviewFilter === "sys" && c.flagType !== "sys") return false;
+    if (S.reviewTaskFilter !== "all" && c.taskId !== S.reviewTaskFilter) return false;
+    return true;
+  });
+}
+
+function renderStage3() {
+  const ts = cur();
+  const list = getFilteredReviewCases();
+  if (S.reviewIdx >= list.length) S.reviewIdx = Math.max(0, list.length - 1);
+  const c = list[S.reviewIdx];
+  const labeled = getLabelCount();
+  const pct = ts.cases.length ? Math.min(100, Math.round((labeled / ts.cases.length) * 100)) : 100;
+  const existing = c ? ts.labels[c.id] : null;
+  const activeVerdict = S.pendingVerdict || (existing ? existing.verdict : null);
+  const filterActive = S.reviewFilter !== "all" || S.reviewTaskFilter !== "all";
+
+  return `
+    <div class="card">
+      <div class="step-head">
+        <div class="step-head-text">
+          <h2>Review & label flagged runs</h2>
+          <p class="lead">Only failed and judge-unsure runs appear here. Mark <b>System problems</b> separately from agent errors.</p>
+        </div>
+      </div>
+
+      <div class="panel-strip">
+        <span class="panel-strip-label">Side panels:</span>
+        <button class="panel-btn" onclick="openDrawer('reviewOptions')">Filter queue & spot-check passes ${filterActive ? `<span class="badge">Filtered</span>` : ""}</button>
+        <span class="spacer"></span>
+        <span class="small-text"><b>${labeled} of ${ts.cases.length}</b> labeled</span>
+        <div class="bar" style="width:100px"><i style="width:${pct}%"></i></div>
+        <button class="btn small ghost" onclick="quickFillLabels()">Quick-fill</button>
+      </div>
+
+      ${c ? `
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <span class="pill blue">${esc((ts.tasks.find(t => t.id === c.taskId) || {}).name || "Task")}</span>
+          <b>${esc(c.id)} · ${esc(c.title)}</b>
+          <span class="pill ${c.flagType === "sys" ? "sys" : (c.flagType === "unsure" ? "warn" : "bad")}">${esc(c.flagReason)}</span>
+          <span class="spacer"></span>
+          <span class="muted small-text">${S.reviewIdx + 1} / ${list.length}</span>
+          <button class="btn small" ${S.reviewIdx === 0 ? "disabled" : ""} onclick="S.reviewIdx--;clearPending();render()">←</button>
+          <button class="btn small" ${S.reviewIdx >= list.length - 1 ? "disabled" : ""} onclick="S.reviewIdx++;clearPending();render()">→</button>
+        </div>
+
+        ${renderTraceViewer(c)}
+
+        <div style="border-top:1px solid var(--line);padding-top:14px;margin-top:6px">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <b>Your call:</b>
+            <button class="btn good ${activeVerdict === "correct" ? "selected-ring" : ""}" onclick="pickVerdict('correct')"><span class="kbd">1</span> Correct</button>
+            <button class="btn bad ${activeVerdict === "incorrect" ? "selected-ring" : ""}" onclick="pickVerdict('incorrect')"><span class="kbd">2</span> Incorrect</button>
+            <button class="btn sys ${activeVerdict === "system" ? "selected-ring" : ""}" onclick="pickVerdict('system')"><span class="kbd">3</span> System problem</button>
+            <button class="btn ${activeVerdict === "unsure" ? "selected-ring" : ""}" onclick="pickVerdict('unsure')"><span class="kbd">4</span> Not sure</button>
+            ${existing ? `<span class="pill good" style="margin-left:auto">Saved: ${esc(existing.verdict)}</span>` : ""}
+          </div>
+
+          ${S.pendingVerdict === "incorrect" ? `
+            <div class="note bad">
+              <b>Why was this test incorrect?</b>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
+                ${REASON_CHIPS.map(ch => `<button class="chip ${S.pendingReasons.includes(ch)?"active":""}" onclick="toggleReason('${esc(ch)}')">${esc(ch)}</button>`).join("")}
+              </div>
+              <div style="display:flex;gap:8px">
+                <input class="in" placeholder="Optional note..." value="${esc(S.pendingNote)}" oninput="S.pendingNote=this.value">
+                <button class="btn bad" onclick="commitLabel('${c.id}')">Save & Next →</button>
+              </div>
+            </div>
+          ` : S.pendingVerdict === "system" ? `
+            <div class="note sys">
+              <b>What system / infra issue happened?</b> (Excluded from agent accuracy)
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
+                ${SYS_CHIPS.map(ch => `<button class="chip sys ${S.pendingReasons.includes(ch)?"active":""}" onclick="toggleReason('${esc(ch)}')">${esc(ch)}</button>`).join("")}
+              </div>
+              <div style="display:flex;gap:8px">
+                <input class="in" placeholder="Optional note..." value="${esc(S.pendingNote)}" oninput="S.pendingNote=this.value">
+                <button class="btn sys" onclick="commitLabel('${c.id}')">Save & Next →</button>
+              </div>
+            </div>
+          ` : ""}
+        </div>
+      ` : `<div class="note info">No flagged cases match this filter.</div>`}
+
+      <div class="actions">
+        <button class="btn primary" onclick="goStep(4)">Calibrate judge →</button>
+      </div>
+    </div>
+  `;
+}
+
+function clearPending() { S.pendingVerdict = null; S.pendingReasons = []; S.pendingNote = ""; }
+function pickVerdict(v) {
+  const list = getFilteredReviewCases(), c = list[S.reviewIdx];
+  if (!c) return;
+  if (v === "correct" || v === "unsure") {
+    cur().labels[c.id] = { verdict: v, reasons: [], note: "" };
+    clearPending();
+    if (S.reviewIdx < list.length - 1) S.reviewIdx++;
+    render(); toast(`Marked ${c.id} as ${v}`);
+  } else {
+    S.pendingVerdict = v; S.pendingReasons = []; S.pendingNote = ""; render();
+  }
+}
+function toggleReason(r) {
+  const i = S.pendingReasons.indexOf(r);
+  if (i >= 0) S.pendingReasons.splice(i, 1); else S.pendingReasons.push(r);
+  render();
+}
+function commitLabel(caseId) {
+  cur().labels[caseId] = { verdict: S.pendingVerdict, reasons: [...S.pendingReasons], note: S.pendingNote };
+  const list = getFilteredReviewCases();
+  clearPending();
+  if (S.reviewIdx < list.length - 1) S.reviewIdx++;
+  render(); toast(`Saved label for ${caseId}`);
+}
+function quickFillLabels() {
+  const ts = cur();
+  ts.cases.forEach(c => {
+    if (!ts.labels[c.id]) {
+      const v = c.flagType === "sys" ? "system" : (c.flagType === "wrong" ? "incorrect" : "correct");
+      ts.labels[c.id] = { verdict: v, reasons: v === "incorrect" ? ["Claimed done without doing it"] : [], note: "" };
+    }
+  });
+  clearPending(); render(); toast("Filled remaining labels");
+}
+
+/* ==================== STEP 4: JUDGE CALIBRATION ==================== */
+function renderStage4() {
+  const ts = cur();
+  const cal = getCalibrationState();
+  const disCnt = ts.calibrated ? 1 : ts.calibrationBefore.disagreements.length;
+
+  return `
+    <div class="card">
+      <div class="step-head">
+        <div class="step-head-text">
+          <h2>Judge calibration</h2>
+          <p class="lead">Measured on held-out labeled cases for <b>${esc(ts.name)}</b>. System problems excluded.</p>
+        </div>
+      </div>
+
+      <div class="panel-strip">
+        <span class="panel-strip-label">Side panels:</span>
+        <button class="panel-btn" onclick="openDrawer('disagreements')">Disagreements & check tweaks <span class="badge ${ts.calibrated ? "good" : "warn"}">${disCnt}</span></button>
+        <button class="panel-btn" onclick="openDrawer('calStats')">How is this worked out? (CI, Fleiss' κ, matrix)</button>
+      </div>
+
+      <div class="verdict-banner ${cal.verdictKind}">
+        <div style="flex:1">
+          <div class="big">${esc(cal.verdict)}</div>
+          <div style="margin-top:4px">${esc(cal.bannerText)}</div>
+        </div>
+        <span class="pill ${cal.verdictKind}" style="font-size:14px;padding:6px 14px">κ = ${esc(cal.kappa)}</span>
+      </div>
+
+      <div class="grid4">
+        <div class="metric ${ts.calibrated ? "good" : "warn"}">
+          <div class="v">${esc(cal.kappa)}</div>
+          <div class="l">Judge agreement (Cohen's κ)</div>
+          <div class="e">Beyond chance (target ≥ 0.80)</div>
+        </div>
+        <div class="metric ${ts.calibrated ? "good" : ""}">
+          <div class="v" style="font-size:21px">${esc(cal.failuresCaught)}</div>
+          <div class="l">Failures caught</div>
+          <div class="e">Fail recall (target ≥ 95%)</div>
+        </div>
+        <div class="metric">
+          <div class="v" style="font-size:21px">${esc(cal.verdictsMatched)}</div>
+          <div class="l">Verdicts matched</div>
+          <div class="e">Same call as human</div>
+        </div>
+        <div class="metric ${ts.calibrated ? "good" : "warn"}">
+          <div class="v">${esc(cal.falseAlarms)}</div>
+          <div class="l">False alarms</div>
+          <div class="e">Precision ${esc(cal.precision)} (target ≥ 80%)</div>
+        </div>
+      </div>
+
+      ${cal.sysExcluded > 0 ? `<div class="muted small-text" style="margin-top:10px">${cal.sysExcluded} system problems excluded from judge calibration.</div>` : ""}
+
+      <div class="actions">
+        ${!ts.calibrated ? `<button class="btn" onclick="openDrawer('disagreements')">Review ${disCnt} disagreements & tweak checks</button>` : ""}
+        <button class="btn primary" onclick="goStep(5)">View runs & results →</button>
+      </div>
+    </div>
+  `;
+}
+
+function toggleTweak(id) {
+  const ts = cur(), i = ts.tweaksApplied.indexOf(id);
+  if (i >= 0) ts.tweaksApplied.splice(i, 1); else ts.tweaksApplied.push(id);
+  render();
+}
+function runRecalibration() {
+  S.recalibrating = true; render();
+  setTimeout(() => {
+    S.recalibrating = false;
+    cur().calibrated = true;
+    closeDrawer();
+    toast(`Judge calibrated: κ = ${cur().calibrationAfter.kappa} (Trusted)`);
+  }, 600);
+}
+
+/* ==================== STEP 5: RUNS & RESULTS ==================== */
+function getFilteredTriageCases() {
+  return cur().cases.filter(c => {
+    if (S.triageFilter === "failed" && c.status !== "failed_all") return false;
+    if (S.triageFilter === "flipped" && c.status !== "flipped") return false;
+    if (S.triageFilter === "sys" && c.status !== "system") return false;
+    if (S.triageTaskFilter !== "all" && c.taskId !== S.triageTaskFilter) return false;
+    return true;
+  });
+}
+
+function renderStage5() {
+  const ts = cur();
+  const cal = getCalibrationState();
+  const sum = ts.resultsSummary;
+  const unresolved = ts.cases.filter(c => !ts.triageDecisions[c.id]).length;
+
+  return `
+    <div class="card">
+      <div class="step-head">
+        <div class="step-head-text">
+          <h2>Runs & results</h2>
+          <p class="lead"><b>${esc(ts.name)}</b> · ${esc(ts.modelCurrent)} · ${ts.totalCases} cases</p>
+        </div>
+      </div>
+
+      <div class="panel-strip">
+        <span class="panel-strip-label">Side panels:</span>
+        <button class="panel-btn" onclick="openDrawer('runLauncher')">Run test suite (CI / Endpoint / MCP)</button>
+        <button class="panel-btn" onclick="openDrawer('triageQueue')">Triage queue <span class="badge ${unresolved ? "bad" : "good"}">${unresolved} open</span></button>
+        <button class="panel-btn" onclick="openDrawer('baseline')">Baseline & comparison</button>
+        <button class="panel-btn" onclick="openDrawer('shareReport')">Share buyer report</button>
+      </div>
+
+      <div class="grid4">
+        <div class="metric good"><div class="v">${sum.passedAll}</div><div class="l">Passed all ${ts.runsPerCase > 1 ? ts.runsPerCase + " runs" : "runs"}</div><div class="e">Consistent passes</div></div>
+        <div class="metric bad"><div class="v">${sum.failedAll}</div><div class="l">Failed all ${ts.runsPerCase > 1 ? ts.runsPerCase + " runs" : "runs"}</div><div class="e">Consistent agent failures</div></div>
+        <div class="metric warn"><div class="v">${sum.flipped}</div><div class="l">Flipped (unstable)</div><div class="e">Passed some, failed others</div></div>
+        <div class="metric sys"><div class="v">${sum.system}</div><div class="l">System problems</div><div class="e">Excluded from accuracy</div></div>
+      </div>
+
+      <div style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span class="pill ${cal.verdictKind}">Judge trust: ${esc(cal.verdict)} · κ = ${esc(cal.kappa)}</span>
+        <span class="muted small-text">Measured on labeled holdout (${cal.failuresCaught} caught · ${cal.falseAlarms} false alarms). No rolled-up % score.</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="tabs">
+        <button class="tab ${S.breakdownTab==="task"?"active":""}" onclick="S.breakdownTab='task';render()">By Task</button>
+        <button class="tab ${S.breakdownTab==="check"?"active":""}" onclick="S.breakdownTab='check';render()">By Check</button>
+      </div>
+      ${S.breakdownTab === "task" ? `
+        <table>
+          <thead><tr><th>Task</th><th>Passed</th><th>Failed</th><th>Flipped</th><th>System</th><th></th></tr></thead>
+          <tbody>
+            ${ts.tasks.map(t => `
+              <tr>
+                <td><b>${esc(t.name)}</b></td>
+                <td><span class="delta-good">${t.passed}</span></td>
+                <td><span class="delta-bad">${t.wrong}</span></td>
+                <td>${t.unsure}</td>
+                <td><span class="pill sys">${t.sys}</span></td>
+                <td style="text-align:right"><button class="btn small ghost" onclick="S.triageTaskFilter='${t.id}';S.triageIdx=0;openDrawer('triageQueue')">Triage →</button></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      ` : `
+        <table>
+          <thead><tr><th>Check</th><th>Passed</th><th>Failed</th><th>Notes / Delta</th></tr></thead>
+          <tbody>
+            ${ts.checkBreakdown.map(cb => `
+              <tr><td><b>${esc(cb.name)}</b></td><td><span class="delta-good">${cb.passed}</span></td><td><span class="delta-bad">${cb.failed}</span></td><td class="muted small-text">${esc(cb.delta)}</td></tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `}
+    </div>
+
+    <div class="card">
+      <h3>What to fix first (top failure patterns)</h3>
+      ${ts.patterns.map(p => `
+        <div class="pattern">
+          <span class="cnt">${p.count} cases</span>
+          <div style="flex:1"><b>${esc(p.title)}</b><div class="muted small-text">Task: ${esc(p.task)}</div></div>
+          <button class="btn small ${p.confirmed ? "good" : ""}" onclick="bulkConfirmPattern('${p.id}')">${p.confirmed ? "✓ Confirmed" : "Bulk-confirm bug"}</button>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+function bulkConfirmPattern(patId) {
+  const ts = cur(), pat = ts.patterns.find(p => p.id === patId);
+  if (!pat) return;
+  pat.confirmed = true;
+  ts.cases.forEach(c => { if (c.patternId === patId) ts.triageDecisions[c.id] = "bug"; });
+  render(); toast(`Bulk-confirmed ${pat.count} cases as bugs`);
+}
+function triageCase(id, dec) {
+  cur().triageDecisions[id] = dec;
+  const tList = getFilteredTriageCases();
+  if (S.triageIdx < tList.length - 1) S.triageIdx++;
+  render(); toast(`${id}: marked ${dec}`);
+}
+function simulateSuiteRun() {
+  S.runningSuite = true; S.runProgress = 15; render();
+  const iv = setInterval(() => {
+    S.runProgress += 30;
+    if (S.runProgress >= 100) {
+      clearInterval(iv); S.runningSuite = false; S.runProgress = 0;
+      render(); toast(`Completed ${cur().totalCases * S.repeatCount} graded runs`);
+    } else render();
+  }, 260);
+}
+
+/* ==================== SLIDE-OVER SIDE PANELS ==================== */
+function renderDrawer() {
+  const root = document.getElementById("drawerRoot");
+  if (!S.drawer) { root.innerHTML = ""; return; }
+  const { type, payload } = S.drawer;
+  const ag = curAgent();
+  const ts = cur();
+  let title = "", wide = false, body = "", foot = "";
+
+  if (type === "newAgent") {
+    title = "Add new agent";
+    body = `
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div><label class="small-text muted"><b>Agent name</b></label><input class="in" id="newAgentName" placeholder="e.g., Support Triage Bot"></div>
+        <div><label class="small-text muted"><b>Platform / runtime</b></label>
+          <select class="in" id="newAgentPlatform">
+            <option>OpenTelemetry · Custom Agent</option>
+            <option>Azure AI Foundry</option>
+            <option>Microsoft Copilot Studio</option>
+            <option>Snowflake Cortex</option>
+            <option>Playwright / Tosca</option>
+          </select>
+        </div>
+        <div><label class="small-text muted"><b>Default data ingestion</b></label>
+          <select class="in" id="newAgentSrc">
+            <option value="traces">Live traces (OTel / Better Stack / MCP)</option>
+            <option value="upload">File upload (JSONL / CSV / Excel / Markdown)</option>
+          </select>
+        </div>
+      </div>
+    `;
+    foot = `<button class="btn primary small" onclick="createAgent()">Create agent</button><button class="btn small ghost" onclick="closeDrawer()">Cancel</button>`;
+  } else if (type === "newTestSet") {
+    title = `New test set for ${ag.name}`;
+    body = `
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div><label class="small-text muted"><b>Test set name</b></label><input class="in" id="newTsName" placeholder="e.g., Q1 Regression Suite"></div>
+        <div><label class="small-text muted"><b>Source</b></label>
+          <select class="in" id="newTsSource">
+            <option value="traces">Auto-build from live traces</option>
+            <option value="upload">Upload JSONL / CSV / Excel / Markdown</option>
+          </select>
+        </div>
+        <div><label class="small-text muted"><b>Repeats per case</b></label>
+          <select class="in" id="newTsRepeats">
+            <option value="3">3× (recommended)</option>
+            <option value="1">1× (single run)</option>
+          </select>
+        </div>
+      </div>
+    `;
+    foot = `<button class="btn primary small" onclick="createTestSet()">Create test set</button><button class="btn small ghost" onclick="closeDrawer()">Cancel</button>`;
+  } else if (type === "ingestSetup") {
+    title = "Trace setup instructions";
+    body = `
+      <div class="tabs">
+        <button class="tab ${ts.traceSubSource==="otel"?"active":""}" onclick="cur().traceSubSource='otel';render()">OpenTelemetry</button>
+        <button class="tab ${ts.traceSubSource==="obs"?"active":""}" onclick="cur().traceSubSource='obs';render()">Better Stack / Datadog</button>
+        <button class="tab ${ts.traceSubSource==="mcp"?"active":""}" onclick="cur().traceSubSource='mcp';render()">AgentScore MCP</button>
+      </div>
+      ${ts.traceSubSource === "otel" ? `
+        <p class="muted small-text">Add these two env vars to export spans for <b>${esc(ag.name)}</b>:</p>
+        <div class="codebox">OTEL_EXPORTER_OTLP_ENDPOINT="https://ingest.agentscore.dev/v1/traces"
+OTEL_EXPORTER_OTLP_HEADERS="x-agentscore-key=as_live_9f82c1..."</div>
+        <div class="actions"><button class="btn small" onclick="copyText('OTEL_EXPORTER_OTLP_ENDPOINT=https://ingest.agentscore.dev/v1/traces','Copied OTel snippet')">Copy snippet</button></div>
+      ` : ts.traceSubSource === "obs" ? `
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div><label class="small-text muted"><b>Provider</b></label>
+            <select class="in" onchange="cur().obsConnector=this.value;render()">
+              ${["Better Stack","Datadog","LangSmith"].map(p => `<option ${ts.obsConnector===p?"selected":""}>${p}</option>`).join("")}
+            </select>
+          </div>
+          <div><label class="small-text muted"><b>API Key</b></label><input class="in" value="bs_api_••••••••48f1" readonly></div>
+          <button class="btn primary small" onclick="toast('Imported traces from ${esc(ts.obsConnector)}');closeDrawer()">Import last 24h</button>
+        </div>
+      ` : `
+        <p class="muted small-text">Hand setup to your coding agent via AgentScore MCP:</p>
+        <div class="codebox">Use the AgentScore MCP to instrument "${esc(ag.name)}" with OpenTelemetry, send 10 traces to test set "${esc(ts.name)}", and verify tool spans arrive.</div>
+        <div class="actions"><button class="btn small" onclick="copyText('Use the AgentScore MCP...','Copied MCP prompt')">Copy MCP prompt</button></div>
+      `}
+    `;
+  } else if (type === "fieldMapping") {
+    title = "Field mapping & enabled checks";
+    body = `
+      ${ts.sourceTab === "upload" ? `
+        <div class="file-bar" style="margin-bottom:14px">
+          <div style="flex:1"><b>${esc(ts.fileName)}</b> <span class="muted small-text">· ${ts.totalCases} rows</span></div>
+          <button class="btn small ghost" onclick="cur().fileCleared=!cur().fileCleared;render()">${ts.fileCleared ? "Load file" : "Clear file"}</button>
+        </div>
+        ${!ts.fileCleared ? `
+          <table>
+            <thead><tr><th>Column</th><th>Sample</th><th>Maps to</th></tr></thead>
+            <tbody>
+              ${ts.fileColumns.map((fc, i) => `
+                <tr>
+                  <td><code>${esc(fc.col)}</code></td>
+                  <td class="muted small-text">${esc(fc.sample.slice(0, 34))}…</td>
+                  <td><select class="in" onchange="cur().fileColumns[${i}].map=this.value;render()">
+                    ${FIELD_OPTIONS.map(o => `<option value="${o}" ${fc.map===o?"selected":""}>${o}</option>`).join("")}
+                  </select></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        ` : `<div class="note warn">File cleared. Load a file to map fields.</div>`}
+      ` : `<div class="note info" style="margin-top:0">Live OpenTelemetry traces are mapped automatically (input, output, tool spans, errors, run ID, tags).</div>`}
+      <h4 style="margin-top:18px">Checks enabled by current data</h4>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        ${ts.checks.map(chk => {
+          const en = isCheckEnabled(chk);
+          return `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;opacity:${en?1:.55}">
+            <span class="pill ${en?"good":""}">${en?"✓ Enabled":"Locked"}</span>
+            <div style="flex:1"><b>${esc(chk.name)}</b><div class="muted small-text">${en?esc(chk.rule):`Disabled (missing ${chk.requires})`}</div></div>
+          </div>`;
+        }).join("")}
+      </div>
+    `;
+  } else if (type === "taskDetail") {
+    const t = ts.tasks.find(x => x.id === payload) || ts.tasks[0];
+    title = `Task: ${t.name}`;
+    body = `
+      <label class="small-text muted"><b>Task name</b></label>
+      <div style="display:flex;gap:8px;margin:4px 0 14px">
+        <input class="in" id="taskRenameIn" value="${esc(t.name)}">
+        <button class="btn primary small" onclick="renameTaskFromDrawer('${t.id}')">Save</button>
+      </div>
+      <div class="qa" style="margin-bottom:14px"><small>Example prompt</small>“${esc(t.ex)}”</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px">
+        <span class="pill blue">${t.count} total</span>
+        <span class="pill good">${t.passed} passed</span>
+        <span class="pill bad">${t.wrong} wrong</span>
+        <span class="pill warn">${t.unsure} unsure</span>
+        ${t.sys > 0 ? `<span class="pill sys">${t.sys} system</span>` : ""}
+      </div>
+      ${ts.tasks.length > 1 ? `
+        <h4>Merge into another task</h4>
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <select class="in" id="drawerMergeTarget">
+            ${ts.tasks.filter(x => x.id !== t.id).map(x => `<option value="${x.id}">${esc(x.name)} (${x.count} cases)</option>`).join("")}
+          </select>
+          <button class="btn small" onclick="mergeTaskFromDrawer('${t.id}')">Merge</button>
+        </div>
+      ` : ""}
+      <div class="actions"><button class="btn small" onclick="openDrawer('variants')">Generate draft variants →</button></div>
+    `;
+  } else if (type === "checks") {
+    title = "What we'll check";
+    body = `
+      ${ts.calibrated ? `<div class="note warn" style="margin-top:0;margin-bottom:12px">Editing checks will invalidate your Trusted verdict and require recalibration.</div>` : ""}
+      <div style="display:flex;flex-direction:column;gap:10px">
+        ${ts.checks.map((chk, idx) => {
+          const en = isCheckEnabled(chk);
+          return `<div style="border:1px solid var(--line);border-radius:10px;padding:12px;opacity:${en?1:.55}">
+            <div style="display:flex;align-items:center;gap:8px">
+              <input type="checkbox" ${chk.active && en ? "checked" : ""} ${!en ? "disabled" : ""} onchange="toggleCheck(${idx},this.checked)">
+              <b>${esc(chk.name)}</b><span class="pill">${esc(chk.type)}</span>
+            </div>
+            <input class="in" style="margin-top:8px" value="${esc(chk.rule)}" ${!en?"disabled":""} onchange="editCheckRule(${idx},this.value)">
+          </div>`;
+        }).join("")}
+      </div>
+    `;
+  } else if (type === "importSet") {
+    title = "Import published test set";
+    body = `
+      <p class="muted small-text" style="margin-top:0">Import from any URL (HuggingFace, GitHub, JSONL/CSV) or curated pack.</p>
+      <div style="display:flex;gap:8px;margin-bottom:14px">
+        <input class="in" placeholder="https://huggingface.co/datasets/...">
+        <button class="btn primary small" onclick="importExternal('custom','Custom URL dataset',10)">Import</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${EXTERNAL_SETS.map(es => {
+          const added = ts.importedSets.some(x => x.id === es.id);
+          return `<div style="border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;align-items:center;gap:10px">
+            <div style="flex:1"><b>${esc(es.name)}</b> <span class="pill blue">${es.count} cases</span><div class="muted small-text">${esc(es.desc)}</div></div>
+            <button class="btn small ${added?"good":"primary"}" ${added?"disabled":""} onclick="importExternal('${es.id}','${esc(es.name)}',${es.count})">${added?"✓ Imported":"Import"}</button>
+          </div>`;
+        }).join("")}
+      </div>
+    `;
+  } else if (type === "variants") {
+    title = "Generate task variants (drafts)";
+    body = ts.draftVariants.length ? `
+      <p class="muted small-text" style="margin-top:0">Generated from real tasks. Approve drafts before adding them to <b>${esc(ts.name)}</b>.</p>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        ${ts.draftVariants.map(v => {
+          const t = ts.tasks.find(x => x.id === v.taskId) || ts.tasks[0];
+          return `<div style="border:1px solid var(--line);border-radius:10px;padding:12px">
+            <div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap">
+              <span class="pill warn">${esc(v.kind)}</span><span class="pill">${esc(t ? t.name : "Task")}</span>
+              ${v.status === "approved" ? `<span class="pill good">Approved</span>` : v.status === "discarded" ? `<span class="pill">Discarded</span>` : ""}
+            </div>
+            <div style="margin-bottom:10px">${esc(v.prompt)}</div>
+            ${v.status === "pending" ? `<div style="display:flex;gap:8px"><button class="btn small good" onclick="decideDraft('${v.id}','approved')">Approve into suite</button><button class="btn small ghost" onclick="decideDraft('${v.id}','discarded')">Discard</button></div>` : ""}
+          </div>`;
+        }).join("")}
+      </div>
+    ` : `<div class="note info" style="margin-top:0">No draft variants yet for this test set.</div>`;
+  } else if (type === "reviewOptions") {
+    title = "Filter queue & spot-check passes";
+    body = `
+      <h4>Filter by flag type</h4>
+      <div class="tabs" style="margin-top:6px">
+        ${[["all","All flagged"],["wrong","Likely wrong"],["unsure","Judge unsure"],["sys","System errors"]].map(([k,lbl]) =>
+          `<button class="tab ${S.reviewFilter===k?"active":""}" onclick="S.reviewFilter='${k}';S.reviewIdx=0;clearPending();render()">${lbl}</button>`
+        ).join("")}
+      </div>
+      <h4>Filter by task</h4>
+      <select class="in" style="margin:6px 0 18px" onchange="S.reviewTaskFilter=this.value;S.reviewIdx=0;clearPending();render()">
+        <option value="all">All tasks</option>
+        ${ts.tasks.map(t => `<option value="${t.id}" ${S.reviewTaskFilter===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}
+      </select>
+      <h4>Spot-check passing runs</h4>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+        ${ts.spotCheckPasses.map(p => `<div style="border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:13px"><span class="pill good">Passed</span> <b>${esc(p.id)} · ${esc(p.title)}</b><div class="muted small-text" style="margin-top:4px">${esc(p.summary)}</div></div>`).join("")}
+      </div>
+    `;
+  } else if (type === "disagreements") {
+    title = "Where the judge disagreed with you";
+    const before = ts.calibrationBefore;
+    const anyTweaks = ts.tweaksApplied.length > 0;
+    body = ts.calibrated ? `
+      <div class="note good" style="margin-top:0">All applied tweaks are active. Judge agreement improved from <b>κ = ${before.kappa}</b> to <b>κ = ${ts.calibrationAfter.kappa} (Trusted)</b>.</div>
+    ` : `
+      <p class="muted small-text" style="margin-top:0">Apply 1-click check tweaks or edit your label, then re-run calibration.</p>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        ${before.disagreements.map(dis => {
+          const applied = ts.tweaksApplied.includes(dis.id);
+          return `<div style="border:1px solid var(--line);border-radius:10px;padding:12px">
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><b>${esc(dis.id)}</b><span class="pill blue">${esc(dis.task)}</span>${applied ? `<span class="pill good" style="margin-left:auto">✓ Tweak queued</span>` : ""}</div>
+            <div class="qa" style="margin-bottom:8px"><small>Your label</small><b>${esc(dis.human)}</b></div>
+            <div class="qa" style="margin-bottom:10px"><small>Judge verdict</small><b>${esc(dis.judge)}</b> — ${esc(dis.reason)}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn small ${applied?"good":"primary"}" onclick="toggleTweak('${dis.id}')">${applied?"✓ Tweak applied":"Apply check tweak"}</button>
+              <button class="btn small ghost" onclick="toast('Label updated for ${dis.id}')">Change my label</button>
+            </div>
+            <div class="muted small-text" style="margin-top:6px">“${esc(dis.tweak)}”</div>
+          </div>`;
+        }).join("")}
+      </div>
+    `;
+    foot = !ts.calibrated ? `
+      <button class="btn good" ${!anyTweaks || S.recalibrating ? "disabled" : ""} onclick="runRecalibration()">${S.recalibrating ? "Re-running judge (3×)…" : "Re-run calibration with tweaks"}</button>
+      <span class="muted small-text">${anyTweaks ? `${ts.tweaksApplied.length} tweak(s) queued` : "Select at least 1 tweak"}</span>
+    ` : "";
+  } else if (type === "calStats") {
+    title = "How judge trust is worked out";
+    const cal = getCalibrationState();
+    body = `
+      <div class="qa" style="margin-bottom:14px">
+        <small>Holdout & statistical reliability</small>
+        <div style="margin-top:4px"><b>Holdout split:</b> 30% (${cal.holdoutCount} cases never used for tuning)</div>
+        <div><b>Cohen's κ 95% CI:</b> ${esc(cal.ci)}</div>
+        <div><b>Judge repeatability (Fleiss' κ across 3 runs):</b> ${esc(cal.fleiss)} (target ≥ 0.80)</div>
+      </div>
+      <h4>Confusion matrix (plain counts)</h4>
+      <table style="margin-top:8px">
+        <thead><tr><th></th><th>Judge: Fail</th><th>Judge: Pass</th></tr></thead>
+        <tbody>
+          <tr><td><b>Human: Incorrect</b></td><td><b class="delta-good">${cal.matrix.tp}</b> caught</td><td><b class="${cal.matrix.fn?"delta-bad":""}">${cal.matrix.fn}</b> missed</td></tr>
+          <tr><td><b>Human: Correct</b></td><td><b>${cal.matrix.fp}</b> false alarms</td><td><b>${cal.matrix.tn}</b> cleared</td></tr>
+        </tbody>
+      </table>
+    `;
+  } else if (type === "runLauncher") {
+    title = `Run: ${ts.name}`;
+    const costEst = (ts.totalCases * S.repeatCount * 0.007).toFixed(2);
+    body = `
+      <div class="tabs">
+        <button class="tab ${S.runTab==="external"?"active":""}" onclick="S.runTab='external';render()">External runner / CI</button>
+        <button class="tab ${S.runTab==="endpoint"?"active":""}" onclick="S.runTab='endpoint';render()">Direct endpoint</button>
+        <button class="tab ${S.runTab==="mcp"?"active":""}" onclick="S.runTab='mcp';render()">AgentScore MCP</button>
+      </div>
+      ${S.runTab === "external" ? `
+        <div class="codebox">agentscore run --agent "${esc(ag.name)}" --suite "${esc(ts.name)}" --repeats ${ts.runsPerCase}</div>
+        <div class="actions"><button class="btn small" onclick="copyText('agentscore run --suite ...','Copied CLI command')">Copy CLI command</button></div>
+      ` : S.runTab === "endpoint" ? `
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div><label class="small-text muted"><b>Agent endpoint URL</b></label><input class="in" value="https://api.internal.agent/v1/chat"></div>
+          <div><label class="small-text muted"><b>Repeat count per case</b></label>
+            <select class="in" onchange="S.repeatCount=Number(this.value);render()">
+              <option value="1" ${S.repeatCount===1?"selected":""}>1× (no flakiness check)</option>
+              <option value="3" ${S.repeatCount===3?"selected":""}>3× (recommended)</option>
+              <option value="5" ${S.repeatCount===5?"selected":""}>5× (high confidence)</option>
+            </select>
+          </div>
+          <div class="note info" style="margin-top:0"><b>Cost estimate:</b> ${ts.totalCases} × ${S.repeatCount} = <b>${ts.totalCases * S.repeatCount} graded runs</b> · Est. <b>$${costEst}</b></div>
+          ${S.runningSuite ? `<div class="bar"><i style="width:${S.runProgress}%"></i></div>` : ""}
+          <button class="btn primary" ${S.runningSuite?"disabled":""} onclick="simulateSuiteRun()">${S.runningSuite?`Running (${S.runProgress}%)…`:"Run test suite now"}</button>
+        </div>
+      ` : `
+        <div class="codebox">Use the AgentScore MCP to run "${esc(ts.name)}" on "${esc(ag.name)}" (3x repeats), pull failing traces, fix root causes, and re-run.</div>
+        <div class="actions"><button class="btn small" onclick="copyText('Use the AgentScore MCP...','Copied MCP prompt')">Copy MCP prompt</button></div>
+      `}
+    `;
+  } else if (type === "triageQueue") {
+    title = `Triage queue · ${ts.name}`;
+    wide = true;
+    const tList = getFilteredTriageCases();
+    if (S.triageIdx >= tList.length) S.triageIdx = Math.max(0, tList.length - 1);
+    const activeCase = tList[S.triageIdx];
+    const overrideCnt = Object.values(ts.triageDecisions).filter(v => v === "override").length;
+    body = `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+        <div class="tabs" style="margin:0">
+          ${[["all","All"],["failed","Failed all"],["flipped","Flipped"],["sys","System"]].map(([k,lbl]) =>
+            `<button class="tab ${S.triageFilter===k?"active":""}" onclick="S.triageFilter='${k}';S.triageIdx=0;render()">${lbl}</button>`
+          ).join("")}
+        </div>
+        <select class="in" style="width:auto;padding:5px 10px;margin-left:auto" onchange="S.triageTaskFilter=this.value;S.triageIdx=0;render()">
+          <option value="all">All tasks</option>
+          ${ts.tasks.map(t => `<option value="${t.id}" ${S.triageTaskFilter===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}
+        </select>
+      </div>
+      ${overrideCnt >= 2 ? `<div class="note warn" style="margin-top:0;margin-bottom:12px;display:flex;align-items:center;gap:10px"><span style="flex:1">You overrode <b>${overrideCnt}</b> judge failures — recalibrate checks?</span><button class="btn small primary" onclick="cur().calibrated=false;goStep(4)">Recalibrate</button></div>` : ""}
+      <div class="split">
+        <div class="qlist">
+          ${tList.length ? tList.map((c, i) => {
+            const dec = ts.triageDecisions[c.id];
+            return `<div class="qitem ${i===S.triageIdx?"active":""} ${dec?"done":""}" onclick="S.triageIdx=${i};render()">
+              <div class="qt">${esc(c.id)} · ${esc(c.title)}</div>
+              <div style="display:flex;gap:4px;flex-wrap:wrap">
+                <span class="pill ${c.status==="system"?"sys":(c.status==="flipped"?"warn":"bad")}">${c.status==="system"?"System":(c.status==="flipped"?"Flipped":"Failed")}</span>
+                ${dec ? `<span class="pill good">${esc(dec)}</span>` : ""}
+              </div>
+            </div>`;
+          }).join("") : `<div style="padding:14px" class="muted small-text">No cases match filter.</div>`}
+        </div>
+        <div>
+          ${activeCase ? `
+            <div style="margin-bottom:10px"><b>${esc(activeCase.id)} · ${esc(activeCase.title)}</b></div>
+            ${renderTraceViewer(activeCase)}
+            <div style="display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px">
+              <button class="btn small bad" onclick="triageCase('${activeCase.id}','bug')"><span class="kbd">c</span> Confirm bug</button>
+              <button class="btn small good" onclick="triageCase('${activeCase.id}','override')"><span class="kbd">o</span> Override</button>
+              <button class="btn small sys" onclick="triageCase('${activeCase.id}','sys')"><span class="kbd">s</span> System</button>
+              <button class="btn small" onclick="triageCase('${activeCase.id}','skip')"><span class="kbd">k</span> Skip</button>
+            </div>
+          ` : `<div class="muted">Select a case on the left.</div>`}
+        </div>
+      </div>
+    `;
+  } else if (type === "baseline") {
+    title = "Baseline & comparison";
+    body = `
+      <label class="small-text muted"><b>Save test set as baseline</b></label>
+      <div style="display:flex;gap:8px;margin:6px 0 18px">
+        <input class="in" value="${esc(ts.baselineName)}" oninput="cur().baselineName=this.value">
+        <button class="btn primary small" onclick="cur().baselineSaved=true;render();toast('Saved baseline')">${ts.baselineSaved?"✓ Saved":"Save"}</button>
+      </div>
+      <h4>Run comparison</h4>
+      <table style="margin-top:8px">
+        <thead><tr><th>Metric</th><th>Previous (${esc(ts.modelBaseline)})</th><th>Current (${esc(ts.modelCurrent)})</th></tr></thead>
+        <tbody>${ts.baselineCompare.map(r => `<tr><td><b>${esc(r.label)}</b></td><td class="muted">${esc(r.prev)}</td><td><b>${esc(r.curr)}</b></td></tr>`).join("")}</tbody>
+      </table>
+    `;
+  } else if (type === "shareReport") {
+    title = "Shareable Buyer Report (Read-Only)";
+    const cal = getCalibrationState(), sum = ts.resultsSummary;
+    body = `
+      <div class="note info" style="margin-top:0;margin-bottom:14px"><b>${esc(ag.name)} / ${esc(ts.name)}</b> · ${esc(ts.modelCurrent)}</div>
+      <div class="grid2" style="margin-bottom:14px">
+        <div class="metric good"><div class="v">${sum.passedAll}</div><div class="l">Passed all</div></div>
+        <div class="metric bad"><div class="v">${sum.failedAll}</div><div class="l">Failed all</div></div>
+        <div class="metric warn"><div class="v">${sum.flipped}</div><div class="l">Flipped</div></div>
+        <div class="metric sys"><div class="v">${sum.system}</div><div class="l">System err</div></div>
+      </div>
+      <div class="verdict-banner ${cal.verdictKind}" style="margin-bottom:14px">
+        <div><div class="big">Judge Trust: ${esc(cal.verdict)} (κ = ${esc(cal.kappa)})</div><div class="small-text">${esc(cal.failuresCaught)} failures caught · ${esc(cal.verdictsMatched)} matched · ${esc(cal.falseAlarms)} false alarms.</div></div>
+      </div>
+      <h4>Top failure patterns</h4>
+      <ul class="small-text" style="margin:6px 0;padding-left:18px">${ts.patterns.map(p => `<li><b>${p.count} cases:</b> ${esc(p.title)}</li>`).join("")}</ul>
+    `;
+    foot = `
+      <button class="btn primary small" onclick="copyText('https://app.agentscore.dev/reports/${ts.id}','Copied link')">Copy link</button>
+      <button class="btn small" onclick="downloadReport('html')">Export HTML</button>
+      <button class="btn small" onclick="downloadReport('json')">Export JSON</button>
+    `;
+  }
+
+  root.innerHTML = `
+    <div class="drawer-bg" onclick="if(event.target===this)closeDrawer()">
+      <div class="drawer ${wide ? "wide" : ""}">
+        <div class="drawer-head"><h3>${esc(title)}</h3><button class="btn small ghost" onclick="closeDrawer()">✕</button></div>
+        <div class="drawer-body">${body}</div>
+        ${foot ? `<div class="drawer-foot">${foot}</div>` : ""}
+      </div>
+    </div>
+  `;
+}
+
+/* ==================== WORKSPACE MUTATIONS ==================== */
+function createAgent() {
+  const name = (document.getElementById("newAgentName").value || "").trim() || "New Agent";
+  const platform = document.getElementById("newAgentPlatform").value;
+  const src = document.getElementById("newAgentSrc").value;
+  const id = "agent-" + Date.now();
+  const baseTs = WS.agents[0].testSets[1];
+  const newTs = JSON.parse(JSON.stringify(baseTs));
+  newTs.id = "ts-" + Date.now();
+  newTs.name = "Initial Test Set";
+  newTs.sourceTab = src;
+  newTs.calibrated = false;
+  newTs.labels = {};
+  newTs.triageDecisions = {};
+  WS.agents.push({ id, name, platform, testSets: [newTs] });
+  S.agentId = id; S.testSetId = newTs.id; S.step = 1;
+  closeDrawer(); toast(`Created agent "${name}"`);
+}
+
+function createTestSet() {
+  const name = (document.getElementById("newTsName").value || "").trim() || "New Test Set";
+  const src = document.getElementById("newTsSource").value;
+  const repeats = Number(document.getElementById("newTsRepeats").value) || 3;
+  const ag = curAgent();
+  const clone = JSON.parse(JSON.stringify(ag.testSets[0]));
+  clone.id = "ts-" + Date.now();
+  clone.name = name;
+  clone.sourceTab = src;
+  clone.runsPerCase = repeats;
+  clone.totalCases = 25;
+  clone.calibrated = false;
+  clone.labels = {};
+  clone.triageDecisions = {};
+  clone.baselineSaved = false;
+  clone.baselineName = `${name} — Baseline`;
+  ag.testSets.push(clone);
+  S.testSetId = clone.id; S.step = 1;
+  closeDrawer(); toast(`Created test set "${name}"`);
+}
+
+function renameTaskFromDrawer(id) {
+  const el = document.getElementById("taskRenameIn");
+  if (el && el.value.trim()) {
+    const t = cur().tasks.find(x => x.id === id);
+    if (t) { t.name = el.value.trim(); toast("Task renamed"); }
+  }
+  render();
+}
+function mergeTaskFromDrawer(srcId) {
+  const sel = document.getElementById("drawerMergeTarget");
+  if (!sel) return;
+  const dstId = sel.value, ts = cur();
+  const src = ts.tasks.find(x => x.id === srcId), dst = ts.tasks.find(x => x.id === dstId);
+  if (src && dst) {
+    dst.count += src.count; dst.passed += src.passed; dst.wrong += src.wrong; dst.unsure += src.unsure; dst.sys += src.sys;
+    ts.cases.forEach(c => { if (c.taskId === srcId) c.taskId = dstId; });
+    ts.tasks = ts.tasks.filter(x => x.id !== srcId);
+    toast(`Merged "${src.name}" into "${dst.name}"`);
+    closeDrawer();
+  }
+}
+function toggleCheck(idx, checked) {
+  cur().checks[idx].active = checked;
+  if (cur().calibrated) { cur().calibrated = false; toast("Check changed — recalibration required"); }
+  render();
+}
+function editCheckRule(idx, val) {
+  cur().checks[idx].rule = val;
+  if (cur().calibrated) { cur().calibrated = false; toast("Check edited — recalibration required"); }
+  render();
+}
+function decideDraft(id, status) {
+  const ts = cur(), v = ts.draftVariants.find(x => x.id === id);
+  if (!v) return;
+  v.status = status;
+  if (status === "approved") {
+    const t = ts.tasks.find(x => x.id === v.taskId);
+    if (t) t.count += 1;
+    ts.totalCases += 1;
+    toast("Approved draft into test set");
+  } else toast("Draft discarded");
+  render();
+}
+function importExternal(id, name, count) {
+  const ts = cur();
+  ts.importedSets.push({ id, name, count });
+  ts.totalCases += count;
+  if (ts.tasks[0]) ts.tasks[0].count += count;
+  toast(`Imported +${count} cases from ${name}`);
+  render();
+}
+function downloadReport(fmt) {
+  const ag = curAgent(), ts = cur(), cal = getCalibrationState();
+  const content = fmt === "json"
+    ? JSON.stringify({ agent: ag.name, testSet: ts.name, model: ts.modelCurrent, results: ts.resultsSummary, judgeTrust: { verdict: cal.verdict, kappa: cal.kappa, failuresCaught: cal.failuresCaught, verdictsMatched: cal.verdictsMatched, falseAlarms: cal.falseAlarms } }, null, 2)
+    : `<!doctype html><html><head><meta charset="utf-8"><title>${esc(ag.name)} — ${esc(ts.name)}</title></head><body style="font-family:sans-serif;max-width:720px;margin:40px auto"><h1>${esc(ag.name)} / ${esc(ts.name)}</h1><p>Passed: ${ts.resultsSummary.passedAll} · Failed: ${ts.resultsSummary.failedAll} · Flipped: ${ts.resultsSummary.flipped} · System: ${ts.resultsSummary.system}</p><p><b>Judge Trust:</b> ${esc(cal.verdict)} (κ = ${esc(cal.kappa)})</p></body></html>`;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], { type: fmt === "json" ? "application/json" : "text/html" }));
+  a.download = `agentscore-${ts.id}.${fmt}`;
+  a.click();
+  toast(`Exported ${fmt.toUpperCase()} report`);
+}
+
+/* ==================== KEYBOARD SHORTCUTS ==================== */
+document.addEventListener("keydown", e => {
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+  if (e.key === "Escape" && S.drawer) { closeDrawer(); return; }
+  if (S.drawer && S.drawer.type === "triageQueue") {
+    const c = getFilteredTriageCases()[S.triageIdx];
+    if (!c) return;
+    if (e.key === "c") triageCase(c.id, "bug");
+    else if (e.key === "o") triageCase(c.id, "override");
+    else if (e.key === "s") triageCase(c.id, "sys");
+    else if (e.key === "k") triageCase(c.id, "skip");
+  } else if (!S.drawer && S.step === 3) {
+    if (e.key === "1") pickVerdict("correct");
+    else if (e.key === "2") pickVerdict("incorrect");
+    else if (e.key === "3") pickVerdict("system");
+    else if (e.key === "4") pickVerdict("unsure");
+  }
+});
+
+/* ==================== RENDER ==================== */
+function render() {
+  renderSidebar();
+  renderTopbar();
+  const app = document.getElementById("app");
+  if (S.step === 1) app.innerHTML = renderStage1();
+  else if (S.step === 2) app.innerHTML = renderStage2();
+  else if (S.step === 3) app.innerHTML = renderStage3();
+  else if (S.step === 4) app.innerHTML = renderStage4();
+  else app.innerHTML = renderStage5();
+  renderDrawer();
+}
+
 render();
 </script>
 </body>

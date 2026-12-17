@@ -2,7 +2,7 @@
 
 The current model of the whole product. Edit these in place.
 
-- `prd.md` is the AgentScore PRD. Keep it as short as the real PRD.
+- `agentscore-prd.md` is the AgentScore v2 PRD. Keep it as short as the real PRD.
 - `jobs.md` is the jobs-to-be-done map across the product.
 - `journeys.excalidraw` is the customer journey. A rendered png can sit beside it.
 - A persona doc goes here when you write one.
