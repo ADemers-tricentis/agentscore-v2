@@ -32,19 +32,24 @@ It walks the user through five connected stages:
 
 ---
 
-## 2. Problem & Evidence
+## 2. Problems We Are Solving
 
-**The problem.** Teams testing AI agents face two compounding bottlenecks: (1) they cannot trust automated grades, so they fall back to checking outputs by hand, and (2) they have no dedicated QA workflow to turn real usage or prompts into repeatable, automated test suites.
+Teams testing AI agents hit the same bottlenecks in different forms. Each problem below is grounded in a specific session, and each maps to a capability in this PRD.
 
-| Evidence | Source |
-|---|---|
-| ATA's tester (Catalin) spends 3–4 hours every morning manually checking ~200 nightly Playwright runs. "Task completed" does not mean the test is correct. ~10% of cases fail for flaky/infra reasons. Switching Haiku → Sonnet broke the suite. | Internal ATA session (`2026-12-03`), ATA experiment (`2026-12-10`) |
-| Salvation Army (Marcelo) tests a Snowflake Cortex RAG assistant across ~178 policies (~2,000 questions). Asking is automated, but grading is "the biggest struggle"—done with a developer coding tool on credits meant for the agent, improvising a Python grader each time. | Salvation Army (`2026-12-07`) |
-| Internal ATA score of 93 "feels too high." The judge is not fully repeatable. Research team agreed on a manually labeled ground-truth set of ≥ 30 traces. | Internal eval benchmarks (`2026-11-04`) |
-| Buyers repeatedly challenge judge credibility: Workday ("why trust the judge?"), Eaton (ground truth), Tritusa (where 63.4 came from), DEVK (sample size & per-eval confidence intervals). | `strategy/2026-12-04-what-we-learned-first-attempt.md` |
-| "Run a batch of prompts/scenarios on demand and grade the result" is the #1 requested missing capability across 6 external accounts and 1 internal team. | Customer & internal feedback logs (L'Oreal, Meta, Tritusa, Eaton, DEVK, Salvation Army, ATA) |
-| Many teams cannot instrument managed agents (Snowflake Cortex, Copilot Studio, Google ADK/Dialogflow, internal platforms) and need file/trace upload or external execution. | Aptiv, Wolters Kluwer, LGT Financial, Salvation Army |
-| The buyer on the call is rarely the engineer who connects the agent; outputs must be forwardable to a manager, and setup must be handoff-friendly (e.g., via MCP). | Aptiv, Wolters Kluwer, Merito, Meta, Workday, M2Q, LGT |
+| # | Problem | Evidence | What AgentScore does about it |
+|---|---|---|---|
+| 1 | **Grading is missing or untrusted.** Some teams have no check beyond "the task completed." Others grade with a developer tool or an LLM judge they have not verified. Either way they fall back to checking outputs by hand. | Eran (ATA, `2026-12-03`) put this first in the pilot: Catalin spends 3–4 hours every morning, and any automated validation has to match the quality of that manual inspection in less time. Catalin cannot tell whether the steps are what he wanted, and a Cursor check "could see only succeeded, but succeeded doesn't mean anything." Eran: "the task was completed even doesn't mean anything." Marcelo (Salvation Army, `2026-12-07`): grading is "the biggest struggle." Cortex Code improvised a Python grader, refused five metrics at once, and a wrong answer still scored 70 on relevance. Internal eval session (`2026-11-04`): an ATA score of 93 "feels too high" and the judge is not repeatable. Buyers ask the same question: Workday ("why trust the judge"), Eaton (ground truth), Tritusa (where 63.4 came from), DEVK (sample size). | Calibrated LLM judging on a held-out labeled set, reporting Cohen's κ, fail recall, fail precision, and judge repeatability (Fleiss' κ) with a plain-language trust verdict (`CAL`). |
+| 2 | **No dedicated QA workflow to manage the loop.** Asking, tracing, grading, and reviewing happen across scripts, JSON files, and developer tools, and QA has nothing of its own. | Marcelo: "i don't have a good way of managing that workflow," and he wants "something more dedicated to quality as opposed to have to use the tools that the developers have," on credits meant for the agent. ATA already runs the prompts (Playwright, ~200 cases, six AWS VMs) and then loses the morning to inspection in Tosca and Cursor. | One product covering ingestion, task grouping, focused review, calibration, runs, and a shareable report (`ING` through `RPT`). |
+| 3 | **Reviewing results means reading raw output.** Failures are buried in JSON, JUnit, chat logs, and another agent's answers, so finding what actually broke takes hours. | Catalin confirms a test case landed in a folder through Commander MCP, then asks another agent what the test did, because he cannot see whether the steps are right. Marcelo reads pass/fail from an output JSON with no review tool. Elvin (T1, `2026-12-16`): a Yellow/Red nightly run means digging through Playwright artifacts, JUnit XML, and JSON captures. | A review queue of only failed and judge-unsure runs, with a plain-language step-by-step trace, side-by-side expected vs. actual, and labels that feed back into the judge (`LBL`). |
+| 4 | **Environment and infrastructure failures drown out real agent bugs.** | Elvin: environment and MCP instability across Tosca Cloud, qTest, and AI Chat is the top time sink. "Even if we have some automated tests, we can't really sometimes run them." T1's own Layer 3 already excludes Cloud Agent infrastructure failures from the product pass rate. The ATA experiment (`2026-12-10`) still asks whether timeouts and Playwright or driver errors are mixed into ATA's nightly failures and should be split out before anyone reads the pass rate. | System problems (timeouts, driver crashes, 5xx) are labeled and reported separately from agent accuracy (`LBL-2`, `RUN-2`). |
+| 5 | **Tests break whenever the agent or the model changes.** Non-deterministic output, model switches, and UI changes force reruns and test rewrites. | Catalin: about 10% of nightly cases fail because the agent is not deterministic, even on a move from A to B, and "every time when we switch to a new model, everything will be a mess." A Haiku to Haiku 4.5 switch turned the suite red. They moved from Haiku to Sonnet 5.5 before release, mainly for cost (Udi). Marcelo: "testing non-deterministic responses it's challenging," and model, effort, and temperature all change the result. Elvin: tests are updated "almost every day" because swapping in expert agents changed both the chat UI and behavior, breaking Playwright selectors. | Checks are derived from traces and tasks rather than UI selectors, versioned with the judge model, and compared run over run so a model or prompt change shows exactly what regressed (`TST`, `RPT-2`). Passed-all, failed-all, and flipped runs stay separate from system problems (`RUN-2`). |
+| 6 | **Managed and third-party agents can't be instrumented.** | Marcelo: the policy assistant is hosted in Snowflake and traces live as local files on his laptop. Aptiv (Google-managed Gemini/Dialogflow), Wolters Kluwer (internal platform), and LGT Financial (in-bank MCPs) have no instrumentation surface. | File upload (JSONL, CSV, Excel, Markdown) with field mapping, plus external-runner ingestion, so grading works without live traces (`ING-2`, `ING-5`, `RUN-1`). |
+| 7 | **Cost, latency, and model tradeoffs are invisible.** Teams want the cheapest setup that still passes, and nothing records what a run cost or how long a user would wait. | Eran named this the third ATA problem: "There is no other test, not response time, and not tokens." The nightly run hides slowness, and "our AI budget is exploding anyway, so the testing will be very, very expensive," which is why validation cannot go into CI. Catalin does not test either today. Marcelo wants to compare model, effort, and temperature on cost and quality. Elvin: token and USD cost fields exist in the eval schema and are empty because the chat stream does not expose them. | Token, cost, and latency captured from OTel spans and file tags, shown per run and in baseline comparisons (`RPT-2`). |
+| 8 | **The test set is hand-written, and nobody checks it for gaps.** | Eran called this his first problem, then parked it until morning validation is faster. About 200 prompts across 11 scenarios, with no review for a missing critical prompt: "No one is reviewing, it's like you're working on your own." Test cases live in repo files and scenarios in Jira epics, with no test management tool. The team turned down generating about 2,000 prompts until the review works. | Task-level coverage (thin tasks, failure concentration, flakiness) and draft task variants that stay drafts until a person approves them (`TSK-3`, `TST-4`). |
+| 9 | **Ground truth is expensive to produce and sits with the wrong people.** | Marcelo approves up to 25 AI-drafted questions per policy by hand (about 2,000 total) and says question approval "should come even from the people who manage this policy." The ideal answers are AI-drafted, so agreement with them partly measures agreement with another AI. | Import existing labels with provenance (human vs. AI-drafted, human-approved), focus labeling on failed and unsure cases, and (later) let domain experts approve expected answers without an account (`LBL-1`, `LBL-4`, `LBL-5`). |
+| 10 | **The person who needs the result isn't the person running the test.** | The buyer on the call is rarely the engineer who connects the agent (Aptiv, Wolters Kluwer, Merito, Meta, Workday). Tritusa's client-facing HTML report failed live; BearingPoint, L'Oreal, and Eaton asked for something to show a manager. | A read-only shareable report carrying both the pass/fail breakdown and the judge trust evidence (`RPT-3`), with setup handoff via AgentScore MCP (`ING-1`, `RUN-1`). |
+
+Two problems from the ATA call belong with ATA product and engineering. Deterministic operations such as creating a folder or moving a test case go through an LLM, and there is no single owner for the agent. Udi: "there's not a single contact point for AI."
 
 ---
 
@@ -63,6 +68,7 @@ Every core workflow must work for the Validator alone, every setup step must be 
 ## 4. Goals & Non-Goals
 
 ### Goals
+
 1. **End-to-end QA loop in one tool:** Move smoothly from trace/file ingestion → task recognition → test suite → labeling → judge calibration → automated runs & baseline comparison.
 2. **Fast time to trust:** A first-time, non-expert user reaches a *Trusted* or *Caution* judge verdict in one sitting (`[ASSUMPTION: < 2 hours including labeling]`).
 3. **Radical reduction in manual triage:** Cut routine review to only failed, judge-unsure, and system-error cases—dropping ATA morning review from 3–4 hours to under 30 minutes.
@@ -70,6 +76,7 @@ Every core workflow must work for the Validator alone, every setup step must be 
 5. **Works with the data teams actually have:** Traces (OTel or observability imports) are the richest path, but CSV/JSONL/Excel/Markdown uploads work end-to-end without instrumentation.
 
 ### Non-Goals (out of scope for v2)
+
 - Full Tosca-native test authoring or replacing Tosca Commander as a general UI test tool.
 - Fleet-level governance dashboards across dozens of agents simultaneously.
 - Redesigning v1's root-cause code-fix advisor (v1 root-cause advice remains intact; v2 feeds it better trace/failure signal and MCP integration).
@@ -94,22 +101,28 @@ Every core workflow must work for the Validator alone, every setup step must be 
 ## 6. End-to-End User Journey
 
 ### Stage 1: Ingestion Setup
+
 The user chooses how to bring data in:
+
 - **Live / connected traces:** 2-line OpenTelemetry export, guided setup via **AgentScore MCP** (the user hands a snippet/prompt to their coding agent), or direct import from **Better Stack**, **Datadog**, or similar observability tools.
 - **File upload:** Drop in JSONL, CSV, Excel (`.xlsx`), or Markdown. An interactive **Field Mapper** maps columns/keys to standard fields: `input`, `expected output`, `agent output`, `retrieved context`, `run ID`, `metadata`, `tags`, and `do not import`.
 
 Immediately after ingest, an **Ingestion Check** summarizes what arrived (record count, unique inputs, runs per input, trace depth), highlights missing fields, and states exactly which checks are enabled or disabled by what was provided.
 
 ### Stage 2: Task Recognition & Test Suite Creation
+
 AgentScore automatically classifies ingested traces/rows into **Tasks** (showing task names, plain-language descriptions, and counts) and drafts an initial **Test Suite** plus auto-inferred **Checks** ("What we'll check", editable without forcing a rubric-authoring step). Users can:
+
 - Rename, merge, or split Tasks.
 - Enrich the suite by **importing published/external test sets** from anywhere tests live (URL, HuggingFace, GitHub, public eval benchmarks, Tricentis packs), mapped through the same field mapper and task classifier.
 - **Generate draft task variants** (paraphrases, edge cases, harder constraints) based on real tasks; drafts require explicit human approval before entering the active suite.
 
 ### Stage 3: Focused Review & Plain-Language Labeling
+
 AgentScore runs a first-pass scan and populates a focused review queue containing **only runs that failed a check or where the judge was unsure** (e.g., judge disagreed with itself across readings or conflicted with a deterministic check). Obvious passes are skipped by default, with an optional small spot-check drawer to catch silent false passes.
 
 For each case, the user sees:
+
 - A 1-line **"What happened"** summary and why it was flagged.
 - A **plain-language step-by-step trace** that automatically collapses non-relevant/passing steps, renders each step in plain English alongside tool calls and arguments, and highlights errors.
 - Side-by-side comparison (*Expected vs. Agent output* and/or *Tool/Policy output vs. Agent response*).
@@ -120,19 +133,24 @@ For each case, the user sees:
   - **Not sure**
 
 ### Stage 4: Judge Calibration
+
 Once enough cases are labeled, AgentScore runs the judge repeatedly (≥ 3x) against the labeled set, holding out ~30% so users cannot overfit by tuning against the test set. The calibration view prominently displays:
+
 - **Trust verdict** (*Trusted*, *Trusted (provisional)*, *Caution*, *Not trusted*) with a one-sentence explanation and next action.
 - **Judge Agreement (Cohen's κ)** shown directly on the card alongside **Failures caught** (fail recall), **Verdicts matched** (raw agreement), and **False alarms** (1 − fail precision / false-fail count), each with a plain-language gloss.
 - One-click **"How is this worked out?"** drawer with bootstrap confidence intervals, Fleiss' κ repeatability, and the plain-language confusion matrix.
 - **Disagreement explorer:** side-by-side comparison of cases where judge and human disagreed, with one-click check tweaks or label edits.
 
 ### Stage 5: AI Test Automation Run, Results & Comparison
+
 Users execute their Test Suite automatically against the agent via:
+
 - **Built-in Direct Endpoint Runner** (configure HTTP/chat endpoint, auth, model/config tags, and repeat count, e.g., 3x; run on demand or scheduled),
 - **External Runner / CI** (Playwright, Tosca, CLI/API runs the suite and streams traces/results back), or
 - **AgentScore MCP** (provides structured instructions to the user's coding/AI agent to run the suite, submit traces, inspect failures, and re-test fixes).
 
 The **Results** view shows:
+
 - Multi-run consistency counts (**Passed all runs**, **Failed all runs**, **Flipped**), with **System problems** separated cleanly.
 - Exact pass/fail counts broken down by **Task** and by **Check** (no single rolled-up percentage).
 - **Top failure patterns** (*"what to fix first"*) and a split-pane triage queue with keyboard shortcuts (*Confirm bug*, *Override: it's right*, *System problem*, *Skip / SME*) and bulk actions.
@@ -147,13 +165,13 @@ Priority levels: **P0** = Phase 1 (Core Trusted Loop & Pilot Proof), **P1** = Ph
 
 ### 7.1 Ingestion Setup (`ING`)
 
-| ID | Requirement | Priority | Evidence |
-|---|---|---|---|
-| **ING-1** | Accept OpenTelemetry (OTel) trace export directly with a 2-line setup snippet, plus an **AgentScore MCP** setup prompt that guides a user's coding agent to instrument and verify traces. | P0 | OTel landed in 8 sessions; MCP setup landed with M2Q & LGT |
-| **ING-2** | Accept file uploads in **JSONL, CSV, Excel (`.xlsx`), and Markdown** with an interactive field mapper supporting: `input`, `expected output`, `agent output`, `retrieved context`, `run ID`, `metadata`, `tags`, and `do not import`. Auto-detect common column names and let the user confirm/edit before ingest. | P0 | Salvation Army JSON results; non-instrumentable agents |
-| **ING-3** | Show a post-ingest **Ingestion Check**: total cases, unique inputs, runs per input, detected vs. missing fields, and exactly which checks are enabled or disabled. | P0 | v1 lessons ("ingestion check") |
-| **ING-4** | Group multiple outputs per input using `run ID` or repeated inputs. If only 1 output per input is present, still grade it and state that agent consistency cannot be measured. Suggest 3 runs in upload templates (`[ASSUMPTION]`). | P0 | ATA ~10% flakiness; Salvation Army non-determinism |
-| **ING-5** | Pull/import traces directly from third-party observability tools (**Better Stack**, **Datadog**, LangSmith, etc.) via API key/query filter, and support raw trace file upload (including Tosca ScratchBook logs) for agents that cannot be instrumented live. | P1 | ATA (Better Stack/ScratchBook); Aptiv, WK, LGT, Salvation Army |
+| ID        | Requirement                                                                                                                                                                                                                                                                                                            | Priority | Evidence                                                       |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------- |
+| **ING-1** | Accept OpenTelemetry (OTel) trace export directly with a 2-line setup snippet, plus an **AgentScore MCP** setup prompt that guides a user's coding agent to instrument and verify traces.                                                                                                                              | P0       | OTel landed in 8 sessions; MCP setup landed with M2Q & LGT     |
+| **ING-2** | Accept file uploads in **JSONL, CSV, Excel (**`.xlsx`**), and Markdown** with an interactive field mapper supporting: `input`, `expected output`, `agent output`, `retrieved context`, `run ID`, `metadata`, `tags`, and `do not import`. Auto-detect common column names and let the user confirm/edit before ingest. | P0       | Salvation Army JSON results; non-instrumentable agents         |
+| **ING-3** | Show a post-ingest **Ingestion Check**: total cases, unique inputs, runs per input, detected vs. missing fields, and exactly which checks are enabled or disabled.                                                                                                                                                     | P0       | v1 lessons ("ingestion check")                                 |
+| **ING-4** | Group multiple outputs per input using `run ID` or repeated inputs. If only 1 output per input is present, still grade it and state that agent consistency cannot be measured. Suggest 3 runs in upload templates (`[ASSUMPTION]`).                                                                                    | P0       | ATA ~10% flakiness; Salvation Army non-determinism             |
+| **ING-5** | Pull/import traces directly from third-party observability tools (**Better Stack**, **Datadog**, LangSmith, etc.) via API key/query filter, and support raw trace file upload (including Tosca ScratchBook logs) for agents that cannot be instrumented live.                                                          | P1       | ATA (Better Stack/ScratchBook); Aptiv, WK, LGT, Salvation Army |
 
 **What we can check based on ingested fields:**
 
@@ -243,6 +261,7 @@ Priority levels: **P0** = Phase 1 (Core Trusted Loop & Pilot Proof), **P1** = Ph
 ## 9. Risks, Assumptions & Open Questions
 
 ### Key Risks & Mitigations
+
 - **Labeling burden:** Asking non-experts for ~30 careful labels is real work. *Mitigation:* focus queue strictly on failed/unsure cases, auto-collapse irrelevant trace steps, allow importing existing labels, and keep cards plain-language.
 - **Non-independent ground truth:** Salvation Army's ideal answers are AI-drafted then human-approved. *Mitigation:* track label provenance (`LBL-4`) and disclose it on the report.
 - **Multi-run cost multiplier:** Grading 3 outputs per case costs ~3× as much. *Mitigation:* show exact pre-run cost estimates (`RUN-2`) and let the user choose repeat count.
@@ -250,6 +269,7 @@ Priority levels: **P0** = Phase 1 (Core Trusted Loop & Pilot Proof), **P1** = Ph
 - **Data residency & platform competition:** Policy text/traces may be restricted from leaving customer clouds (Snowflake), and platforms may add native grading. *Mitigation:* confirm data-boundary requirements early in pilots; differentiate on cross-platform QA workflow and proven judge trust.
 
 ### Open Questions
+
 1. **Calibration thresholds & holdout size:** Confirm whether 30 labels (30% holdout = ~9–10 cases) produces tight enough confidence intervals in the ATA and Salvation Army pilots, or if holdout/minimum should adjust.
 2. **Judge model selection:** Should AgentScore automatically pick a judge model from a different family than the agent under test to avoid self-grading bias, or let users choose?
 3. **ATA data & ownership:** Confirm whether nightly Playwright test-run traces are a separate stream from existing ATA traces, whether ScratchBook logs are required, and who owns ATA agent changes in engineering.

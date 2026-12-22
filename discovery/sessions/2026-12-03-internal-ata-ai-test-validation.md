@@ -18,6 +18,31 @@
 ## Summary
 ATA runs about 200 hand-written prompts through the AI chat every night, driven by Playwright across six AWS VMs, and about 10% of cases fail for flaky reasons. Catalin spends 3-4 hours each morning checking results by hand, because "task completed" only shows that the chat finished, not that the test is correct. The team agreed to tackle morning validation first, and Leo will start by confirming that test-run traces reach AgentScore in full.
 
+## Biggest problems (ranked)
+Eran named three problems, in this order. The team then agreed to take morning validation first, and to leave prompt coverage, response time, and token cost until that is faster.
+1. **Morning review does not show the test is correct.** This is the problem they agreed to solve first. Catalin spends 3–4 hours each morning on the nightly run. The chat ends with "task completed" or "completed successfully, task finished," which only shows the chat finished. Through Commander MCP he can confirm a test case landed in a folder. He cannot tell whether the steps are the ones he wanted. Two paths (click Create Sales Order, or search for it) can both be valid, and only a person can say so. He inspects by asking another agent what the test did. A Cursor check they tried only reported "succeeded."
+   - Quote: "3-4 hours, at least." (Catalin Vasilescu, tester)
+   - Quote: "I cannot really see, okay, is what I really wanted or not." (Catalin Vasilescu, tester)
+   - Quote: "it could see only succeeded, but succeeded doesn't mean anything." (Catalin Vasilescu, tester)
+   - Quote: "the task was completed even doesn't mean anything." (Eran Sher)
+   - Quote: "It must be that the validation that we will do with AgentScore will match the quality of the manual inspection, but with less time." (Eran Sher)
+2. **About 10% of nightly cases fail because the agent is not deterministic.** Even a move from A to B can fail, and Catalin reruns those in the morning by asking Cursor to try again. Deterministic operations are checked automatically. On the non-deterministic cases the result differs every time, and the inspection is manual.
+   - Quote: "let's say 10% of the test cases, in the nightly, eventually failed, because it's not 100% deterministic" (Catalin Vasilescu, tester)
+3. **A model change turns the suite red.** They started on Haiku because of cost (Udi) and moved to Sonnet 5.5 just before release. A switch from Haiku to Haiku 4.5 once made every case red, and they could not run a test case. The Haiku version is unconfirmed; Catalin hedged it.
+   - Quote: "every time when we switch to a new model, everything will be a mess." (Catalin Vasilescu, tester)
+   - Quote: "We switched from Haiku, I think it was 4, to Haiku 4.5, and everything was red." (Catalin Vasilescu, tester)
+4. **Prompt creation is manual, and nobody reviews it for gaps.** Eran called this his first problem, then parked it. About 200 prompts across 11 scenarios. No one checks for a missing critical prompt. He wants a partner that says the coverage is good, or names what to add. Leo suggested generating about 2,000 prompts. The team is not ready for that.
+   - Quote: "The prompt creation is done manually, and it's not supervised." (Eran Sher)
+   - Quote: "No one is reviewing, it's like you're working on your own." (Eran Sher)
+5. **Response time and token cost are not tested.** Eran called this the third problem, and the next one after validation. The suite runs at night, so nobody sees that a user would find it slow. He also said validation cannot go into CI while it takes hours and burns tokens. Catalin said they do not test either today.
+   - Quote: "There is no other test, not response time, and not tokens." (Eran Sher)
+   - Quote: "our AI budget is exploding anyway, so the testing will be very, very expensive." (Eran Sher)
+6. **There is no single owner for the AI agent.** The work has split across Tosca Commander, MCPs, and the chat. Catalin files agent bugs as tickets to whoever picks them up. The agent has moved between teams in recent weeks.
+   - Quote: "there's not a single contact point for AI." (Udi Weinberg)
+7. **Deterministic operations go through an LLM.** Most of the suite is simple work (create a folder, move a test case) that does not need reasoning. Eran wants this raised with product and engineering. It is outside the testing pilot.
+   - Quote: "Why do we use AI for basic operations that you don't need reasoning?" (Eran Sher)
+
+
 ## Decisions
 - **Validation comes first.** Cut the morning review from hours to minutes. Prompt coverage and response time and token criteria come after.
 - **Define the problem before choosing a product.** Eran set AgentScore aside on purpose so the team would not "force" a solution onto the problem.
